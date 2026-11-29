@@ -117,7 +117,8 @@ def snapshot(app=None):
             except Exception:
                 app.logger.warning('public knowledge snapshot unavailable')
                 return 'unavailable', {}
-        if app.config.get('OES_KNOWLEDGE_PUBLIC_DSN'):
+        if (app.config.get('OES_KNOWLEDGE_PUBLIC_DSN')
+                or str(app.config.get('OES_KNOWLEDGE_REQUIRE_DATABASE', '')).lower() == 'true'):
             return 'unavailable', {}
         if not app.config.get('DWF_MAPS_NOTICE_ENABLED', True):
             return SEED_REVISION + '-maps-hidden', {key: value for key, value in SEED.items()

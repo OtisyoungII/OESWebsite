@@ -47,6 +47,11 @@ class KnowledgeTests(unittest.TestCase):
             self.assertEqual(client.get('/owner/knowledge/').status_code, 404)
             self.assertEqual(client.post('/owner/knowledge/change').status_code, 404)
 
+    def test_required_database_never_falls_back_after_dsn_removed(self):
+        app = Flask(__name__)
+        app.config['OES_KNOWLEDGE_REQUIRE_DATABASE'] = 'true'
+        self.assertEqual(snapshot(app), ('unavailable', {}))
+
     def test_record_schema_and_translation(self):
         record = dict(SEED['chaseingreen_gold'], translations={'es': 'Precio aprobado en EE. UU.'})
         self.assertIn('Precio aprobado', render(validate('chaseingreen_gold', record), 'es'))
@@ -111,6 +116,7 @@ class KnowledgePostgresTests(unittest.TestCase):
         cls.database = 'oes_kb_' + secrets.token_hex(5)
         cls.owner_role = cls.database + '_writer'
         cls.reader_role = cls.database + '_reader'
+        cls.topic_role = cls.database + '_topics'
         cls.schema = 'owner_knowledge'
         cls.cluster = f'{cls.base} dbname=postgres user=oes_test_admin'
         cls.addClassCleanup(cls.cleanup_database)
@@ -118,24 +124,29 @@ class KnowledgePostgresTests(unittest.TestCase):
             connection.execute(f'CREATE DATABASE {cls.database}')
             connection.execute(f'CREATE ROLE {cls.owner_role} LOGIN')
             connection.execute(f'CREATE ROLE {cls.reader_role} LOGIN')
+            connection.execute(f'CREATE ROLE {cls.topic_role} LOGIN')
         cls.target = AnalyticsTarget(cls.database, cls.schema)
         cls.admin_dsn = f'{cls.base} dbname={cls.database} user=oes_test_admin'
         cls.owner_dsn = f'{cls.base} dbname={cls.database} user={cls.owner_role}'
         cls.reader_dsn = f'{cls.base} dbname={cls.database} user={cls.reader_role}'
+        cls.topic_dsn = f'{cls.base} dbname={cls.database} user={cls.topic_role}'
         with psycopg.connect(cls.admin_dsn) as connection:
             connection.execute(f'CREATE SCHEMA {cls.schema}')
         migrate(KnowledgeStore(cls.admin_dsn, cls.target))
         migrate(KnowledgeStore(cls.admin_dsn, cls.target))
         with psycopg.connect(cls.admin_dsn) as connection:
-            connection.execute(f'GRANT USAGE ON SCHEMA {cls.schema} TO {cls.owner_role}, {cls.reader_role}')
+            connection.execute(f'GRANT USAGE ON SCHEMA {cls.schema} TO {cls.owner_role}, {cls.reader_role}, {cls.topic_role}')
             connection.execute(f'GRANT SELECT ON {cls.schema}.effective_public_knowledge TO {cls.reader_role}')
-            connection.execute(
-                f'GRANT SELECT ON ALL TABLES IN SCHEMA {cls.schema} TO {cls.owner_role}')
+            for table in ('effective_public_knowledge', 'knowledge_revisions', 'knowledge_drafts',
+                          'analytics_owner_sessions', 'analytics_owner_auth_state', 'analytics_owner_login_attempts'):
+                connection.execute(f'GRANT SELECT ON {cls.schema}.{table} TO {cls.owner_role}')
             connection.execute(
                 f'GRANT INSERT ON {cls.schema}.knowledge_revisions TO {cls.owner_role}')
             connection.execute(f'GRANT INSERT, UPDATE, DELETE ON {cls.schema}.knowledge_drafts TO {cls.owner_role}')
             for table in ('analytics_owner_sessions', 'analytics_owner_auth_state', 'analytics_owner_login_attempts'):
                 connection.execute(f'GRANT INSERT, UPDATE, DELETE ON {cls.schema}.{table} TO {cls.owner_role}')
+            connection.execute(f'GRANT SELECT, INSERT, UPDATE, DELETE ON '
+                               f'{cls.schema}.company_topic_markers TO {cls.topic_role}')
             connection.execute(f'GRANT USAGE ON ALL SEQUENCES IN SCHEMA {cls.schema} TO {cls.owner_role}')
 
     @classmethod
@@ -146,6 +157,7 @@ class KnowledgePostgresTests(unittest.TestCase):
             connection.execute(f'DROP DATABASE IF EXISTS {cls.database}')
             connection.execute(f'DROP ROLE IF EXISTS {cls.owner_role}')
             connection.execute(f'DROP ROLE IF EXISTS {cls.reader_role}')
+            connection.execute(f'DROP ROLE IF EXISTS {cls.topic_role}')
 
     def setUp(self):
         self.reader = KnowledgeStore(self.reader_dsn, self.target)
@@ -170,6 +182,8 @@ class KnowledgePostgresTests(unittest.TestCase):
             with self.reader.connect(read_only=True) as connection, self.assertRaises(InsufficientPrivilege):
                 connection.execute(f'SELECT * FROM {table}')
         self.assertNotIn(CANARY, str(self.reader.snapshot()))
+        with self.store.connect() as connection, self.assertRaises(InsufficientPrivilege):
+            connection.execute("UPDATE knowledge_revisions SET record=NULL WHERE fact_id='unused'")
         with self.assertRaisesRegex(RuntimeError, 'private table privileges'):
             KnowledgeStore(self.owner_dsn, self.target).snapshot()
         self.store.change('draft', FACT, 'tester', record=dict(SEED[FACT], text='Approved synthetic status.'))
@@ -265,3 +279,101 @@ class KnowledgePostgresTests(unittest.TestCase):
         self.assertFalse(auth.validate(session.token, 'unrelated'))
         auth.delete(session.token)
         self.assertFalse(auth.validate(session.token, session.csrf))
+
+    def test_multiworker_topic_isolation_missing_marker_and_replay(self):
+        from concurrent.futures import ThreadPoolExecutor
+        from psycopg.errors import InsufficientPrivilege
+        from chat.postgres_company_topic import PostgresCompanyTopicStore
+
+        writer = PostgresCompanyTopicStore(self.topic_dsn, self.target)
+        other_worker = PostgresCompanyTopicStore(self.topic_dsn, self.target)
+        conversation = 'b' * 32
+        marker = writer.issue(conversation, 'oes')
+        self.assertIsNone(other_worker.consume('a' * 32, marker))
+        self.assertTrue(other_worker.has_active(conversation))
+        provider = DraftProvider(lambda: None)
+        events = list(ChatService(provider).stream(
+            'Can you expand on that?', [], {}, conversation_id=conversation, company_topic_store=other_worker))
+        self.assertIn('Which company or product', str(events))
+        self.assertEqual(provider.calls, [])
+        import subprocess
+        import sys
+
+        worker = (
+            'import os; from chat.postgres_company_topic import PostgresCompanyTopicStore; '
+            'from persistent_analytics.database import AnalyticsTarget; '
+            'store = PostgresCompanyTopicStore(os.environ["TOPIC_TEST_DSN"], '
+            'AnalyticsTarget(os.environ["TOPIC_TEST_DATABASE"], "owner_knowledge")); '
+            'topic = store.consume(os.environ["TOPIC_TEST_CONVERSATION"], os.environ["TOPIC_TEST_MARKER"]); '
+            'print("accepted" if topic else "rejected")'
+        )
+        env = dict(os.environ, TOPIC_TEST_DSN=self.topic_dsn, TOPIC_TEST_DATABASE=self.database,
+                   TOPIC_TEST_CONVERSATION=conversation, TOPIC_TEST_MARKER=marker)
+        def replay(_):
+            return subprocess.run([sys.executable, '-c', worker], env=env, capture_output=True,
+                                  text=True, check=True, timeout=10).stdout.strip()
+        with ThreadPoolExecutor(max_workers=2) as workers:
+            self.assertCountEqual(workers.map(replay, range(2)), ['accepted', 'rejected'])
+        self.assertTrue(writer.has_active(conversation))
+        successor = writer.issue(conversation, 'oes')
+        prior = other_worker.consume(conversation, successor)
+        other_worker.clear(conversation, prior)
+        self.assertFalse(writer.has_active(conversation))
+        with writer.store.connect() as connection, self.assertRaises(InsufficientPrivilege):
+            connection.execute('SELECT * FROM knowledge_drafts')
+        with self.reader.connect(read_only=True) as connection, self.assertRaises(InsufficientPrivilege):
+            connection.execute('SELECT * FROM company_topic_markers')
+
+    def test_login_rate_limit_persists_across_auth_instances(self):
+        from owner_analytics.auth import OwnerAuthStore
+
+        primary = self.app.extensions['owner_analytics_auth']
+        second = OwnerAuthStore(self.owner_dsn, secrets.token_urlsafe(48), target=self.target)
+        key = secrets.token_bytes(32)
+        for store in (primary, second, primary, second, primary):
+            self.assertTrue(store.allow_login(key))
+        self.assertFalse(second.allow_login(key))
+
+    @unittest.skipUnless(os.environ.get('OES_TEST_KNOWLEDGE_PG_BIN'), 'portable PostgreSQL tools required')
+    def test_logical_backup_restores_drafts_and_withdrawals_without_sessions(self):
+        from pathlib import Path
+        import subprocess
+        import tempfile
+        import psycopg
+
+        tools = Path(os.environ['OES_TEST_KNOWLEDGE_PG_BIN'])
+        restored = self.database + '_restore'
+        self.store.change('draft', 'backup_draft', 'tester', record=dict(SEED['contact'], text=CANARY))
+        self.store.change('withdraw', 'backup_withdrawn', 'tester')
+        self.app.extensions['owner_analytics_auth'].create()
+        with psycopg.connect(self.cluster, autocommit=True) as connection:
+            connection.execute(f'CREATE DATABASE {restored}')
+        self.addCleanup(self._drop_backup_database, restored)
+        with tempfile.TemporaryDirectory() as work:
+            archive = str(Path(work) / 'knowledge.dump')
+            subprocess.run([str(tools / 'pg_dump.exe'), '--dbname', self.admin_dsn, '-Fc',
+                            '--schema', self.schema, '--exclude-table-data=*.analytics_owner_sessions',
+                            '--exclude-table-data=*.analytics_owner_login_attempts',
+                            '--exclude-table-data=*.company_topic_markers', '--file', archive],
+                           capture_output=True, check=True, timeout=30)
+            restored_dsn = f'{self.base} dbname={restored} user=oes_test_admin'
+            subprocess.run([str(tools / 'pg_restore.exe'), '--dbname', restored_dsn,
+                            '--no-owner', '--no-acl', '--exit-on-error', archive],
+                           capture_output=True, check=True, timeout=30)
+        with psycopg.connect(restored_dsn, options=self.target.options()) as connection:
+            self.assertEqual(connection.execute(
+                "SELECT record->>'text' FROM knowledge_drafts WHERE fact_id='backup_draft'"
+            ).fetchone()[0], CANARY)
+            self.assertEqual(connection.execute(
+                "SELECT count(*) FROM effective_public_knowledge WHERE fact_id IN ('backup_draft','backup_withdrawn')"
+            ).fetchone()[0], 0)
+            self.assertEqual(connection.execute('SELECT count(*) FROM analytics_owner_sessions').fetchone()[0], 0)
+            self.assertEqual(connection.execute(
+                "SELECT count(*) FROM knowledge_revisions WHERE fact_id='backup_withdrawn' AND record IS NULL"
+            ).fetchone()[0], 1)
+
+    def _drop_backup_database(self, name):
+        import psycopg
+
+        with psycopg.connect(self.cluster, autocommit=True) as connection:
+            connection.execute(f'DROP DATABASE IF EXISTS {name}')

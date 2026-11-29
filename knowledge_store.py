@@ -22,6 +22,7 @@ class KnowledgeStore:
                 "SELECT has_table_privilege('knowledge_drafts', 'SELECT') OR "
                 "has_table_privilege('knowledge_revisions', 'SELECT') OR "
                 "has_table_privilege('analytics_owner_sessions', 'SELECT') OR "
+                "has_table_privilege('company_topic_markers', 'SELECT') OR "
                 "has_table_privilege('analytics_owner_auth_state', 'SELECT') OR "
                 "has_table_privilege('analytics_owner_login_attempts', 'SELECT')"
             ).fetchone()[0]

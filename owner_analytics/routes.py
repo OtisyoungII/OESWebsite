@@ -217,12 +217,13 @@ def logout():
 def init_owner_knowledge(app):
     defaults = {
         'OES_OWNER_KNOWLEDGE_ENABLED': 'false',
+        'OES_KNOWLEDGE_REQUIRE_DATABASE': 'false',
         'OES_OWNER_USERNAME': '', 'OES_OWNER_PASSWORD_HASH': '',
         'OES_OWNER_TOTP_SECRET': '', 'OES_OWNER_SESSION_SECRET': '',
         'OES_OWNER_COOKIE_SECURE': 'true', 'OES_OWNER_CANONICAL_HOST': '',
     }
     for key in ('OES_KNOWLEDGE_OWNER_DSN', 'OES_KNOWLEDGE_PUBLIC_DSN',
-                'OES_KNOWLEDGE_DATABASE', 'OES_KNOWLEDGE_SCHEMA'):
+                'OES_KNOWLEDGE_DATABASE', 'OES_KNOWLEDGE_SCHEMA', 'OES_KNOWLEDGE_TOPIC_DSN'):
         defaults[key] = ''
     for key, default in defaults.items():
         app.config.setdefault(key, os.environ.get(key, default))
@@ -235,6 +236,11 @@ def init_owner_knowledge(app):
     read_dsn = str(app.config['OES_KNOWLEDGE_PUBLIC_DSN']).strip()
     if read_dsn and target.schema and target.expected_database:
         app.extensions['oes_public_knowledge_reader'] = KnowledgeStore(read_dsn, target)
+    topic_dsn = str(app.config['OES_KNOWLEDGE_TOPIC_DSN']).strip()
+    if topic_dsn and target.schema and target.expected_database and topic_dsn not in {
+            read_dsn, app.config['OES_KNOWLEDGE_OWNER_DSN']}:
+        from chat.postgres_company_topic import PostgresCompanyTopicStore
+        app.extensions['chat_company_topics'] = PostgresCompanyTopicStore(topic_dsn, target)
     if not _enabled(app.config['OES_OWNER_KNOWLEDGE_ENABLED']):
         return False
     database_url = str(app.config.get('OES_KNOWLEDGE_OWNER_DSN', '')).strip()

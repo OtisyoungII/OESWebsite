@@ -47,6 +47,11 @@ class CompanyTopicStore:
             self.records[conversation] = token, TopicRecord(entity, expiry)
             return token
 
+    def has_active(self, conversation):
+        with self.lock:
+            self._expire(self.clock())
+            return conversation in self.records
+
     def consume(self, conversation, token):
         if (not isinstance(conversation, str) or not CONVERSATION_ID.fullmatch(conversation)
                 or not isinstance(token, str) or not TOPIC_TOKEN.fullmatch(token)):
@@ -54,6 +59,12 @@ class CompanyTopicStore:
         with self.lock:
             self._expire(self.clock())
             record = self.records.get(conversation)
-            if record and secrets.compare_digest(record[0], token):
-                return self.records.pop(conversation)[1]
+            if record and record[0] and secrets.compare_digest(record[0], token):
+                self.records[conversation] = None, record[1]
+                return record[1]
         return None
+
+    def clear(self, conversation, previous):
+        with self.lock:
+            if self.records.get(conversation) == (None, previous):
+                del self.records[conversation]

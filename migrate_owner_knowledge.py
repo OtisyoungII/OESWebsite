@@ -13,11 +13,12 @@ from public_knowledge import SEED, validate
 def migrate(store):
     from psycopg.types.json import Jsonb
 
-    sql = Path(__file__).with_name('migrations').joinpath('owner_knowledge_001.sql')
+    sql_files = sorted(Path(__file__).with_name('migrations').glob('owner_knowledge_*.sql'))
     with store.connect() as connection:
         store.target.verify(connection)
         connection.execute("SELECT pg_advisory_xact_lock(hashtext('oes_owner_knowledge_migration'))")
-        connection.execute(sql.read_text(encoding='utf-8-sig'))
+        for sql in sql_files:
+            connection.execute(sql.read_text(encoding='utf-8-sig'))
         for key, record in SEED.items():
             connection.execute(
                 'INSERT INTO knowledge_revisions(fact_id, record, approved_by, effective_at) '

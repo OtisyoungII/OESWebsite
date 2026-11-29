@@ -125,15 +125,17 @@ class MotorCityLiquidAlloyReleaseTests(unittest.TestCase):
         source = self.template + self.concept + self.content
         for product in ("chaseingreen", "lottovate", "sportfolio", "drinkswithfriendz"):
             self.assertIn(product, source.lower())
+        from app import app
+        destinations = app.test_client().get("/").get_data(as_text=True)
         for destination in (
             "https://apps.apple.com/us/app/chaseingreen/id6770096789",
-            "https://testflight.apple.com/join/CD35ByXj",
             "https://sportfolio-api-ktd5.onrender.com/",
             "https://drinkswithfriendz.com/",
             "https://apps.apple.com/us/app/drinks-with-friendz/id6803617345",
             "/privacy", "/drinks-with-friendz/privacy",
         ):
-            self.assertIn(destination, source)
+            self.assertIn(destination, destinations)
+        self.assertNotIn("https://testflight.apple.com/join/CD35ByXj", destinations + source)
         self.assertIn("const products = baseProducts.filter", self.concept)
         self.assertIn("const clientProjects = [drinks]", self.concept)
         self.assertIn("client-owned brand", self.concept)

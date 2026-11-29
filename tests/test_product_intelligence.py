@@ -115,7 +115,8 @@ class ProductIntelligenceTests(unittest.TestCase):
         body = self.client.get('/').get_data(as_text=True)
         self.assertIn('SESSIONS THIS SERVICE RUN', body)
         self.assertIn('data-product-counter', body)
-        self.assertIn('data-product-event="testflight_link_activated"', body)
+        self.assertIn('data-product-event="external_product_link_activated"', body)
+        self.assertNotIn('testflight.apple.com/join/CD35ByXj', body)
         self.assertIn('data-product-target="chaseingreen"', body)
         self.assertNotIn('VISITORS', body)
 

@@ -7,7 +7,7 @@ from android_interest import init_android_interest
 from public_destinations import AQUAFUNDED_WEBSITE, active_community_invites
 from marketing_metrics import init_marketing_metrics
 from owner_analytics.routes import init_owner_knowledge
-from public_knowledge import gold_price, snapshot
+from public_knowledge import gold_price, snapshot, https_url
 
 app = Flask(__name__)
 init_chat(app)
@@ -21,10 +21,6 @@ app.config.update(
     DWF_MAPS_NOTICE_ENABLED=os.environ.get("OES_DWF_MAPS_NOTICE_ENABLED", "true").strip().lower() == "true",
     SITE_STATUS_UPDATED="September 2026",
     OPENAI_ADS_PIXEL_ID=os.environ.get("OPENAI_ADS_PIXEL_ID", "").strip(),
-    SPORTFOLIO_WEB_URL=os.environ.get(
-        "SPORTFOLIO_WEB_URL",
-        "https://sportfolio-api-ktd5.onrender.com/",
-    ),
 )
 
 init_owner_knowledge(app)
@@ -43,6 +39,20 @@ def app_store_url(facts, key):
     return ''
 
 
+def sportfolio_field_test_url(facts):
+    record = facts.get('sportfolio', {})
+    if record.get('availability') != 'field_test':
+        return ''
+    approved = record.get('urls', [])
+    return next((url for url in approved if https_url(url)), '')
+
+
+def lottovate_status(facts, closed_label='TestFlight · Closed to new testers'):
+    if facts.get('lottovate', {}).get('availability') == 'closed':
+        return closed_label
+    return 'Check with OES for testing availability'
+
+
 @app.context_processor
 def inject_public_site_status():
     facts = site_facts()
@@ -58,6 +68,8 @@ def inject_public_site_status():
         "social_url": "https://otisexecutionsystems.com" + request.path,
         "chase_app_store": app_store_url(facts, 'chaseingreen'),
         "dwf_app_store": app_store_url(facts, 'drinks_with_friendz'),
+        "lottovate_status": lottovate_status(facts),
+        "sportfolio_web_url": sportfolio_field_test_url(facts),
         "dwf_maps_notice": facts.get("dwf_maps_notice"),
         "chase_gold_price": gold_price(facts.get("chaseingreen_gold")),
         "site_status_updated": app.config["SITE_STATUS_UPDATED"],
@@ -74,10 +86,7 @@ def healthz():
 
 @app.route("/")
 def home():
-    return render_template(
-        "index.html",
-        sportfolio_web_url=app.config["SPORTFOLIO_WEB_URL"],
-    )
+    return render_template("index.html")
 
 
 @app.route("/chaseingreen")
@@ -108,8 +117,7 @@ def lottovate():
 PRODUCT_PAGES = {
     'lottovate': ('Lottovate', 'Beta testing · Not accepting new testers',
                   'Explore Michigan Daily 3 and Daily 4 results, compare historical patterns and organize your picks. No number or outcome is guaranteed.',
-                  'Check TestFlight availability', 'https://testflight.apple.com/join/CD35ByXj',
-                  'testflight_link_activated'),
+                  None, None, None),
     'sportfolio': ('Sportfolio', 'Baseball field testing',
                   'Keep teams, rosters, scoring and player records together. Baseball is the first sport in field testing.',
                   'Try the web field test', None, 'web_app_link_activated'),
@@ -142,13 +150,17 @@ def product_detail(slug):
     if slug not in PRODUCT_PAGES:
         return '', 404
     product = PRODUCT_PAGES[slug]
-    destination = app.config['SPORTFOLIO_WEB_URL'] if slug == 'sportfolio' else product[4]
+    destination = product[4]
+    if slug == 'lottovate':
+        product = (product[0], lottovate_status(site_facts(), 'Beta testing · Not accepting new testers'), *product[2:])
+    if slug == 'sportfolio':
+        destination = sportfolio_field_test_url(site_facts())
+        if not destination:
+            product = (product[0], 'Check with OES for field-test availability', *product[2:])
     if slug == 'drinks-with-friendz':
         destination = app_store_url(site_facts(), 'drinks_with_friendz')
         if not destination:
             product = (product[0], 'Client work', *product[2:])
-    if slug == 'sportfolio' and not destination.startswith('https://'):
-        destination = None
     return render_template(
         'product_detail.html', slug=slug, product=product, destination=destination,
         social_image={

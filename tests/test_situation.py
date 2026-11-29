@@ -31,6 +31,21 @@ class DraftProvider:
 
 
 class SituationTests(unittest.TestCase):
+    def test_ordinary_social_checkins_use_brief_nontechnical_model_reply(self):
+        for question in ('u gud?', 'Are you okay?', "Hey, how's it going?", 'how r u doing'):
+            with self.subTest(question=question):
+                provider = DraftProvider(['My system health is nominal.', 'Doing well! How about you?'])
+                lookup = Mock()
+                events = list(ChatService(provider, capabilities=lookup).stream(question, [], {}, locale='en'))
+                self.assertIn('Doing well!', str(events))
+                self.assertNotIn('system health', str(events))
+                self.assertIn('friendly conversational small talk', provider.calls[0][0]['content'])
+                self.assertNotIn('Observed (untrusted browser reports', provider.calls[0][0]['content'])
+                lookup.invoke.assert_not_called()
+        state, _ = SituationAnalyzer().analyze('Are you okay to disclose OES client billing?', [], {})
+        self.assertNotEqual(state.response_action, 'social_checkin')
+
+
     def test_protected_topic_survives_browser_history_exclusion(self):
         store = CompanyTopicStore()
         kwargs = {'conversation_id': 'a' * 32, 'company_topic_store': store}

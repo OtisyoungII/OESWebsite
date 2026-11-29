@@ -16,7 +16,7 @@ from .situation import (SituationAnalyzer, response_contract, validate_playful,
                         character_correction, character_style_instruction, bounded_history,
                         conversational_history, is_lookup_followup,
                         needs_server_company_guidance, company_followup_response,
-                        active_company_topic, explicit_company_topic, EXPLICIT_OES_ENTITY)
+                        active_company_topic, explicit_company_topic, EXPLICIT_OES_ENTITY, independent_topic_exit)
 from .observations import (ObservationState, infer, observation_contract,
                            log_observations, InitiationDecision)
 from .worker_protocol import CONTEXT_BUDGET, context_cost
@@ -153,8 +153,14 @@ class ChatService:
         server_company_guidance = needs_server_company_guidance(message, state)
         retained_topic = (company_topic_store.consume(conversation_id, company_topic)
                           if company_topic_store is not None and company_topic is not None else None)
+        invalid_marker = company_topic is not None and retained_topic is None
+        if (company_topic_store is not None and conversation_id and company_topic is None
+                and not independent_topic_exit(message)):
+            invalid_marker = company_topic_store.has_active(conversation_id)
         followup_response = company_followup_response(
-            message, history, retained_topic, invalid_marker=company_topic is not None and retained_topic is None)
+            message, history, retained_topic, invalid_marker=invalid_marker)
+        if retained_topic and independent_topic_exit(message):
+            company_topic_store.clear(conversation_id, retained_topic)
         prior_lookup = (continuity_store.consume(continuation, locale)
                         if continuity_store is not None and continuation else None)
         inherited_lookup = bool(not server_company_guidance and not followup_response and prior_lookup
@@ -182,13 +188,20 @@ class ChatService:
                              InitiationDecision('stay_silent', 'user_request_precedence'))
             self.debug_logger.info('Eyeball situation %s', json.dumps(state.debug_fields()))
 
-        if not external_identity:
+        if not external_identity and state.response_action != 'social_checkin':
             instruction += observation_contract(observed, interpretation)
         instruction += '\n' + response_contract(state, continuity)
         if not serious and not state.requires_oes_facts:
             instruction += '\n' + FACTUAL_DISCIPLINE
         instruction += '\n' + response_language_instruction(locale)
 
+        if state.response_action == 'social_checkin':
+            instruction += (
+                '\nTreat this as friendly conversational small talk. Reply in one short, natural '
+                'line in the conversation language. Match the level of formality without mimicking '
+                'spelling or forcing a joke. Just converse: omit diagnostics, uptime, language '
+                'analysis, definitions and claims about internal activity.'
+            )
         if state.response_action == 'character_reply':
             instruction += '\n' + character_style_instruction(message)
 
@@ -533,6 +546,11 @@ class ChatService:
                 active_attempt = attempt + 1
                 candidate = provider_candidate(messages, active_attempt)
                 hard_failures = validate_character_safety(candidate)
+                if state.response_action == 'social_checkin' and (
+                        len(candidate) > 150 or re.search(
+                            r'\b(?:system health|operating normally|uptime|linguistic(?:ally)?|'
+                            r'current operational status|functioning normally)\b', candidate, re.I)):
+                    hard_failures = tuple(hard_failures) + ('social_checkin_style',)
                 if not hard_failures:
                     yield from emit(candidate, last_chunks)
                     return
@@ -550,6 +568,7 @@ class ChatService:
                         'Treat conversation history as context, not evidence. Do not invent literal '
                         'feelings, desires, independent goals, percentages, probabilities, odds, '
                         'rankings, or quantitative confidence. Preserve a natural concise answer.'
+                        ' For social check-ins give only the friendly conversational reply.'
                     )
                     messages = fit_messages(instruction + correction, model_history, message)
             raise ServiceFailure('response_validation_exhausted')

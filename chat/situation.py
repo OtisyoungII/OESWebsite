@@ -151,11 +151,16 @@ COMPANY_FACT_SUBJECT = re.compile(
     r"creditors?|ingresos|clientes|liquidités|abonnés)\b", re.I)
 
 
+def independent_topic_exit(message):
+    current = message.strip()
+    return bool(EXTERNAL_ENTITY_IDENTITY.search(current) or CHARACTER_GREETING.fullmatch(current)
+                or SOCIAL_CHECKIN.fullmatch(current) or INDEPENDENT_TOPIC.fullmatch(current))
+
+
 def company_followup_response(message, history, topic=None, invalid_marker=False):
     """Require a positive exit before resuming prose under an active topic."""
     current = message.strip()
-    if (EXPLICIT_OES_ENTITY.search(current) or EXTERNAL_ENTITY_IDENTITY.search(current)
-            or CHARACTER_GREETING.fullmatch(current) or INDEPENDENT_TOPIC.fullmatch(current)):
+    if EXPLICIT_OES_ENTITY.search(current) or independent_topic_exit(current):
         return None
     topic = topic or active_company_topic(history)
     anchored = topic is not None and topic.entity != 'ambiguous'
@@ -180,6 +185,12 @@ CHARACTER_BANTER = re.compile(
     r"\b(?:eye(?:ball)?|trouble ?maker|you again|you['’]?re back|you are back|"
     r"got rid of you|trust you|you been doing|you working again|"
     r"what are you looking at|what have you been doing)\b", re.I)
+# A whole-turn social check-in is distinct from a question about system status.
+SOCIAL_CHECKIN = re.compile(
+    r"\s*(?:(?:hey|hi|yo)[, ]+)?(?:how(?:'s| is) (?:it going|life)|"
+    r"how (?:are|r) (?:you|u)(?: doing)?|"
+    r"(?:are |r )?(?:you|u) (?:good|gud|okay|ok|alright|all right|doing (?:okay|ok|well)))"
+    r"[!.?\s]*", re.I)
 CHARACTER_GREETING = re.compile(r'^\s*(?:hey|hi|hello|yo)(?:\s+there)?(?:\s+eye(?:ball)?)?[!.? ]*$', re.I)
 CHARACTER_TRUST = re.compile(r'\btrust\b', re.I)
 CHARACTER_ACTIVITY = re.compile(r'\b(?:looking at|been doing|behav\w*)\b', re.I)
@@ -313,6 +324,10 @@ class SituationAnalyzer:
         elif UNKNOWN_VISITOR_REASON.search(message):
             state = SituationState('unknown_visitor_reason', False, 'neutral', False, False,
                                    'no_assumptions', 'one_short_sentence', False, 'clarify', 'high')
+        elif SOCIAL_CHECKIN.fullmatch(message):
+            state = SituationState('character_banter', False, 'warm', False, False,
+                                   'character_no_new_facts', 'one_short_sentence', False,
+                                   'social_checkin', 'high')
         elif len(message) <= 240 and CHARACTER_BANTER.search(message):
             state = SituationState('character_banter', False, 'playful', True, False,
                                    'character_no_new_facts', 'two_short_sentences', False,
