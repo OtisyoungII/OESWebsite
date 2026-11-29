@@ -123,6 +123,10 @@ function renderProduct({ focus = false } = {}) {
     ${product.note ? `<p class="product-focus__note">${escapeHtml(product.note)}</p>` : ""}
     ${isChase ? `<p class="product-focus__note"><strong>Available on the Apple App Store.</strong></p>` : ""}
   </article>`;
+  const aquaEntry = document.querySelector("[data-aqua-entry]");
+  if (isChase && aquaEntry) {
+    stage.querySelector(".product-focus__actions").after(aquaEntry.content.cloneNode(true));
+  }
   renderDisciplines(product);
   renderSpine();
   const url = new URL(location.href);

@@ -1,6 +1,8 @@
 {% extends "base.html" %}
 {% block title %}{{ product[0] }} | Otis Execution Systems{% endblock %}
 {% block description %}{{ product[2] }}{% endblock %}
+{% block og_title %}{{ self.title() }}{% endblock %}
+{% block og_description %}{{ self.description() }}{% endblock %}
 {% block page_styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/product-guide.css') }}">{% endblock %}
 {% block content %}
 <div class="product-guide" data-marketing-page="{{ slug }}">
@@ -8,6 +10,7 @@
   <h1>{{ product[0] }}</h1>
   <p class="guide-label">{{ product[1] }}</p>
   <p class="guide-lede">{{ product[2] }}</p>
+  {% if slug == 'drinks-with-friendz' %}{% include "dwf_service_notice.html" %}{% endif %}
   <div class="guide-actions">
     {% if destination %}<a class="guide-primary" href="{{ destination }}"{% if product[5] %}
       data-product-event="{{ product[5] }}" data-product-target="{{ 'drinkswithfriendz' if slug == 'drinks-with-friendz' else slug }}"{% endif %}>{{ product[3] }}</a>{% endif %}

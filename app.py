@@ -1,6 +1,6 @@
 import os
 
-from flask import Flask, redirect, render_template, url_for
+from flask import Flask, redirect, render_template, request, url_for
 from chat import init_chat
 from product_intelligence import init_product_intelligence
 from android_interest import init_android_interest
@@ -16,6 +16,7 @@ init_marketing_metrics(app)
 # Public website freshness and product endpoints live here so templates do not
 # duplicate release-sensitive values.
 app.config.update(
+    DWF_MAPS_NOTICE_ENABLED=os.environ.get("OES_DWF_MAPS_NOTICE_ENABLED", "true").strip().lower() == "true",
     SITE_STATUS_UPDATED="September 2026",
     OPENAI_ADS_PIXEL_ID=os.environ.get("OPENAI_ADS_PIXEL_ID", "").strip(),
     SPORTFOLIO_WEB_URL=os.environ.get(
@@ -28,6 +29,8 @@ app.config.update(
 @app.context_processor
 def inject_public_site_status():
     return {
+        "social_origin": "https://otisexecutionsystems.com",
+        "social_url": "https://otisexecutionsystems.com" + request.path,
         "site_status_updated": app.config["SITE_STATUS_UPDATED"],
         "openai_ads_pixel_id": app.config["OPENAI_ADS_PIXEL_ID"],
         "community_invites": active_community_invites(),
@@ -50,7 +53,7 @@ def home():
 
 @app.route("/chaseingreen")
 def chaseingreen():
-    return render_template("chaseingreen.html")
+    return render_template("chaseingreen.html", social_image=("chaseingreen", "ChaseInGreen gold bull and bear emblem"))
 
 
 @app.get("/chaseingreen/getting-started")
@@ -104,14 +107,23 @@ def products():
 @app.get('/products/<slug>')
 def product_detail(slug):
     if slug == 'chaseingreen':
-        return redirect(url_for('chaseingreen'))
+        query = request.query_string.decode('latin-1')
+        destination = url_for('chaseingreen')
+        return redirect(f'{destination}?{query}' if query else destination)
     if slug not in PRODUCT_PAGES:
         return '', 404
     product = PRODUCT_PAGES[slug]
     destination = app.config['SPORTFOLIO_WEB_URL'] if slug == 'sportfolio' else product[4]
     if slug == 'sportfolio' and not destination.startswith('https://'):
         destination = None
-    return render_template('product_detail.html', slug=slug, product=product, destination=destination)
+    return render_template(
+        'product_detail.html', slug=slug, product=product, destination=destination,
+        social_image={
+            'lottovate': ('lottovate', 'Lottovate app icon'),
+            'sportfolio': ('sportfolio', 'Sportfolio athlete and stadium artwork'),
+            'drinks-with-friendz': ('drinks-with-friendz', 'Drinks With Friendz neon logo'),
+        }.get(slug),
+    )
 
 
 @app.route("/contact")

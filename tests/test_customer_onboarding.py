@@ -23,6 +23,8 @@ class CustomerOnboardingTests(unittest.TestCase):
             self.assertEqual(url in body, channel == 'OES-ChaseInGreen-Website')
         self.assertIn('OES may earn a commission from qualifying purchases made through affiliate links.', body)
         self.assertNotIn('BLACKFRIDAY', body)
+        self.assertNotIn('/_review/aquafunded/', body)
+        self.assertEqual(self.client.get('/_review/aquafunded/start.png').status_code, 404)
         for step in range(1, 9):
             self.assertIn(f'data-marketing-click="step_{step}"', body)
 

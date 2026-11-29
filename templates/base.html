@@ -71,30 +71,10 @@ IMPORTANT RULES:
         content="index, follow"
     >
 
-    <meta
-        property="og:type"
-        content="website"
-    >
-
-    <meta
-        property="og:title"
-        content="{% block og_title %}Otis Execution Systems{% endblock %}"
-    >
-
-    <meta
-        property="og:description"
-        content="{% block og_description %}Detroit-built AI, software, data, automation, and technology execution.{% endblock %}"
-    >
-
-    <meta
-        property="og:image"
-        content="{{ url_for('static', filename='images/oes-logo.svg', _external=True) }}"
-    >
-
-    <meta
-        property="og:site_name"
-        content="Otis Execution Systems"
-    >
+    {% from "social_card.html" import social_card with context %}
+    {% set card_title %}{% block og_title %}Otis Execution Systems{% endblock %}{% endset %}
+    {% set card_description %}{% block og_description %}Detroit-built AI, software, data, automation, and technology execution.{% endblock %}{% endset %}
+    {{ social_card(card_title, card_description) }}
 
     <title>
         {% block title %}Otis Execution Systems{% endblock %}

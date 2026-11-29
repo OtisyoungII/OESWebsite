@@ -23,17 +23,19 @@ async function main() {
             }
             for (const path of ['/', '/chaseingreen']) {
                 await page.goto(origin + path);
-                await page.getByRole('link', { name: 'AquaFunded guide', exact: true }).click();
+                const entry = page.locator('.aqua-entry').getByRole('link', { name: /AquaFunded Onboarding . Step-by-Step Guide/ });
+                assert.ok(await entry.isVisible());
+                await entry.click();
                 await page.waitForURL('**' + guide);
             }
             assert.equal(await page.locator('[data-marketing-click="affiliate"]').getAttribute('href'),
                 'https://www.aquafunded.com/?afmc=121w');
-            const steps = page.getByRole('navigation', { name: 'Guide steps' }).getByRole('link');
-            assert.equal(await steps.count(), 8);
+            const steps = page.getByRole('navigation', { name: 'Guide steps' }).locator('ol').getByRole('link');
+            assert.equal(await steps.count(), 13);
             for (const link of await steps.all()) {
                 assert.equal(await page.locator(await link.getAttribute('href')).count(), 1);
             }
-            await steps.nth(5).focus();
+            await steps.getByText("Sign in to MatchTrader", { exact: true }).focus();
             await page.keyboard.press('Enter');
             await page.waitForURL('**#platform');
             const image = page.locator('.guide-app-reference img');
@@ -44,6 +46,44 @@ async function main() {
             await summary.focus();
             await page.keyboard.press('Enter');
             assert.equal(await page.locator('#troubleshoot details[open]').count(), 1);
+            assert.equal(await page.locator('.platform-warning:visible').count(), 4);
+            await page.locator('#platform .guide-step-links').getByRole('link', { name: /^Previous/ }).click();
+            await page.waitForURL('**#account');
+            await page.locator('#account .guide-step-links').getByRole('link', { name: /^Next/ }).click();
+            await page.waitForURL('**#platform');
+            const captures = process.env.OES_REVIEW_SCREENSHOTS;
+            if (captures && width === 1440) {
+                await page.locator('#matchtrader .platform-warning').screenshot({ path: captures + '/matchtrader-warning.png' });
+                await page.locator('#matchtrader .guide-reference').screenshot({ path: captures + '/matchtrader-selection.png' });
+                await page.goto(origin + '/');
+                await page.locator('[data-product-stage] .aqua-entry').evaluate(element => element.scrollIntoView({ block: 'center' }));
+                await page.screenshot({ path: captures + '/homepage-onboarding.png' });
+                await page.goto(origin + guide);
+            }
+            if (captures && width === 390) {
+                await page.locator('#matchtrader .guide-reference').evaluate(element => element.scrollIntoView({ block: 'center' }));
+                await page.locator('#matchtrader .guide-reference img').evaluate(element => element.decode());
+                await page.screenshot({ path: captures + '/mobile-guide.png' });
+            }
+            const references = page.locator('.guide-reference');
+            if (process.env.OES_AQUA_VISUAL_REVIEW === '1') {
+                assert.equal(await references.count(), 16);
+                for (const figure of await references.all()) {
+                    const screenshot = figure.locator('img');
+                    await screenshot.scrollIntoViewIfNeeded();
+                    await screenshot.evaluate(element => element.decode());
+                    assert.ok(await screenshot.evaluate(element => element.naturalWidth > 0));
+                    const link = figure.getByText('Enlarge', { exact: true });
+                    assert.equal(await link.getAttribute('href'), await screenshot.getAttribute('src'));
+                }
+                await references.first().getByText('Enlarge', { exact: true }).click();
+                await page.waitForURL('**/_review/aquafunded/start.png');
+                await page.goBack();
+            } else {
+                assert.equal(await references.count(), 0);
+            }
+            await page.goto(origin + '/previews/hamtramck-parks');
+            assert.equal(await page.locator('h1').count(), 1);
             assert.deepEqual(errors, []);
             console.log(width + 'px: nine routes, guide links, images and keyboard checks passed');
             await page.close();
