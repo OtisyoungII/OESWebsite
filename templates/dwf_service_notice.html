@@ -1,6 +1,6 @@
-{% if config.DWF_MAPS_NOTICE_ENABLED %}
+{% if dwf_maps_notice and dwf_maps_notice.service_status == "disrupted" %}
 <aside class="dwf-service-notice" aria-label="Drinks With Friendz service notice">
   <strong>Drinks With Friendz service notice</strong>
-  <p>We’re currently experiencing issues with the app’s Google Maps integration. Some location-based features may be temporarily unavailable. Drinks With Friendz remains available on the App Store.</p>
+  <p>{{ dwf_maps_notice.text }}</p>
 </aside>
 {% endif %}

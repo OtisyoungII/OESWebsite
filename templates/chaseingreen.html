@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "chaseingreen_links.html" import app_store, support %}
+{% from "chaseingreen_links.html" import app_store, support with context %}
 {% block title %}ChaseInGreen | Trading Research and Planning | OES{% endblock %}
 {% block description %}Explore ChaseInGreen, a trading research, risk planning and journaling companion for iPhone and iPad.{% endblock %}
 {% block og_title %}{{ self.title() }}{% endblock %}
@@ -41,7 +41,7 @@
     <h2 id="guide-plans">Free and Gold</h2>
     <div class="guide-grid guide-plans">
       <article><h3>Free</h3><p>Essential market context and planning tools.</p></article>
-      <article><h3>Gold</h3><p>Expanded AI market tools, additional alerts and deeper analytics.</p><p><strong>$29.99 monthly or $299.99 annually</strong> in the U.S. Confirm local pricing and terms in the App Store before subscribing.</p></article>
+      <article><h3>Gold</h3><p>Expanded AI market tools, additional alerts and deeper analytics.</p>{% if chase_gold_price %}<p><strong>{{ chase_gold_price }}</strong> in the U.S. Confirm local pricing and terms in the App Store before subscribing.</p>{% endif %}</article>
     </div>
     <p>ChaseInGreen supports research and planning. It is not a brokerage, exchange, cryptocurrency wallet or prop firm. It does not execute trades, provide personalized financial advice or guarantee results.</p>
     <div class="guide-actions"><a href="{{ url_for('chaseingreen_getting_started') }}">See the setup guide</a>{{ support() }}</div>

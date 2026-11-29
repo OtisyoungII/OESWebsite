@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "chaseingreen_links.html" import app_store, support %}
+{% from "chaseingreen_links.html" import app_store, support with context %}
 {% block title %}Getting Started with ChaseInGreen | OES{% endblock %}
 {% block description %}Install ChaseInGreen, start with Free, and find subscription, support, privacy and beta-testing information.{% endblock %}
 {% block page_styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/product-guide.css') }}">{% endblock %}
@@ -22,7 +22,7 @@
   </section>
   <section aria-labelledby="guide-faq">
     <h2 id="guide-faq">Frequently asked questions</h2>
-    <details><summary>How do I choose or manage Gold?</summary><p>Open Subscriptions in the app. Gold is $29.99 monthly or $299.99 annually in the U.S. Check the price Apple shows before confirming. Manage or cancel through your Apple Account subscriptions.</p></details>
+    <details><summary>How do I choose or manage Gold?</summary><p>Open Subscriptions in the app. {% if chase_gold_price %}Gold is {{ chase_gold_price }} in the U.S. {% endif %} Check the price Apple shows before confirming. Manage or cancel through your Apple Account subscriptions.</p></details>
     <details><summary>Can I trade through ChaseInGreen?</summary><p>No. It provides market context, research, journaling and risk tools. It does not execute trades or guarantee investment or funding outcomes.</p></details>
     <details><summary>How does beta testing work?</summary><p>Use TestFlight only if OES has authorized you to participate and sent an invitation. New customers should install from the App Store. For testing inquiries, contact OES.</p></details>
     <details><summary>What should I include in a support request?</summary><p>Tell us the app version, your device model and what you were trying to do. Do not send passwords, broker credentials or account numbers.</p></details>

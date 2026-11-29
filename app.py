@@ -1,11 +1,13 @@
 import os
 
-from flask import Flask, redirect, render_template, request, url_for
+from flask import Flask, g, redirect, render_template, request, url_for
 from chat import init_chat
 from product_intelligence import init_product_intelligence
 from android_interest import init_android_interest
 from public_destinations import AQUAFUNDED_WEBSITE, active_community_invites
 from marketing_metrics import init_marketing_metrics
+from owner_analytics.routes import init_owner_knowledge
+from public_knowledge import gold_price, snapshot
 
 app = Flask(__name__)
 init_chat(app)
@@ -25,15 +27,42 @@ app.config.update(
     ),
 )
 
+init_owner_knowledge(app)
+
+
+def site_facts():
+    if 'website_knowledge' not in g:
+        g.website_knowledge = snapshot()[1]
+    return g.website_knowledge
+
+
+def app_store_url(facts, key):
+    fact = facts.get(key, {})
+    if fact.get('availability') == 'app_store':
+        return next((url for url in fact['urls'] if url.startswith('https://apps.apple.com/')), '')
+    return ''
+
 
 @app.context_processor
 def inject_public_site_status():
+    facts = site_facts()
+    invites = active_community_invites()
+    if app.config['OES_KNOWLEDGE_PUBLIC_DSN']:
+        invites = {}
+        for product in ('chaseingreen', 'lottovate'):
+            fact = facts.get(product + '_community_invite')
+            if fact and fact['product'] == product and fact['urls']:
+                invites[product] = fact['urls'][0]
     return {
         "social_origin": "https://otisexecutionsystems.com",
         "social_url": "https://otisexecutionsystems.com" + request.path,
+        "chase_app_store": app_store_url(facts, 'chaseingreen'),
+        "dwf_app_store": app_store_url(facts, 'drinks_with_friendz'),
+        "dwf_maps_notice": facts.get("dwf_maps_notice"),
+        "chase_gold_price": gold_price(facts.get("chaseingreen_gold")),
         "site_status_updated": app.config["SITE_STATUS_UPDATED"],
         "openai_ads_pixel_id": app.config["OPENAI_ADS_PIXEL_ID"],
-        "community_invites": active_community_invites(),
+        "community_invites": invites,
     }
 
 
@@ -86,7 +115,7 @@ PRODUCT_PAGES = {
                   'Try the web field test', None, 'web_app_link_activated'),
     'drinks-with-friendz': ('Drinks With Friendz', 'Available on the App Store · Client work',
                           'An iPhone app developed by OES for the Drinks With Friendz client brand. Discover nearby venues and explore them on a map.',
-                          'Download on the App Store', 'https://apps.apple.com/us/app/drinks-with-friendz/id6803617345',
+                          'Download on the App Store', None,
                           'external_product_link_activated'),
     'scout': ('OES Scout', 'In development',
               'Scout is an OES project for supervised software operations and repository analysis.',
@@ -114,6 +143,10 @@ def product_detail(slug):
         return '', 404
     product = PRODUCT_PAGES[slug]
     destination = app.config['SPORTFOLIO_WEB_URL'] if slug == 'sportfolio' else product[4]
+    if slug == 'drinks-with-friendz':
+        destination = app_store_url(site_facts(), 'drinks_with_friendz')
+        if not destination:
+            product = (product[0], 'Client work', *product[2:])
     if slug == 'sportfolio' and not destination.startswith('https://'):
         destination = None
     return render_template(

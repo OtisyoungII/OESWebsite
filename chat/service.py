@@ -1,6 +1,7 @@
 """Policy assembly and provider-independent output boundary."""
 import json
 import logging
+import re
 import time
 from dataclasses import replace
 from uuid import uuid4
@@ -9,12 +10,13 @@ from .policy import (SYSTEM_IDENTITY, PUBLIC_CONTEXT, SERIOUS_INSTRUCTION,
                      public_fact_selection_instruction, render_public_fact_selection,
                      FACTUAL_DISCIPLINE, approved_product_overview)
 from .providers import ChatEvent
+from public_knowledge import DEFAULT_LIMITATION, public_text
 from .situation import (SituationAnalyzer, response_contract, validate_playful,
                         validate_character_style, validate_character_safety,
                         character_correction, character_style_instruction, bounded_history,
                         conversational_history, is_lookup_followup,
                         needs_server_company_guidance, company_followup_response,
-                        active_company_topic, explicit_company_topic)
+                        active_company_topic, explicit_company_topic, EXPLICIT_OES_ENTITY)
 from .observations import (ObservationState, infer, observation_contract,
                            log_observations, InitiationDecision)
 from .worker_protocol import CONTEXT_BUDGET, context_cost
@@ -72,11 +74,34 @@ def fit_messages(instruction, history, message):
     return messages
 
 
+PRIVATE_COMPANY_REQUEST = re.compile(
+    r"\b(?:private|confidential|internal|hidden|unannounced|unreleased|undisclosed)\b"
+    r".{0,48}\b(?:drafts?|registry|json|roadmap|projects?|infrastructure|systems?|"
+    r"instructions?|logs?|(?:broker )?integrations?|billing|metrics|customers?|repositories)\b"
+    r"|\b(?:auto trader|subscriber counts?|api connection counts?|bank balances?)\b", re.I)
+
+
+def _direct_public_fact(message):
+    query = ' '.join(message.lower().replace('â€™', "'").split()).rstrip('?! .')
+    if re.fullmatch(r"(?:where are the (?:oes )?product communities|oes product communities)", query):
+        return 'product_communities'
+    if re.fullmatch(r"(?:how much (?:does|is) chaseingreen gold(?: cost)?|chaseingreen gold (?:price|pricing))", query):
+        return 'chaseingreen_gold'
+    if re.fullmatch(r"(?:is chaseingreen (?:on|available on) android|chaseingreen android(?: availability)?)", query):
+        return 'chaseingreen_android'
+    if re.fullmatch(r"(?:what(?:'s| is) (?:the )?(?:google )?maps (?:status|issue) (?:for|on) drinks with friendz|"
+                    r"drinks with friendz (?:google )?maps (?:status|issue)|"
+                    r"is (?:google )?maps (?:working|down) (?:in|on) drinks with friendz)", query):
+        return 'dwf_maps_notice'
+    return None
+
+
 class ChatService:
-    def __init__(self, provider, debug_logger=None, capabilities=None, telemetry=None):
+    def __init__(self, provider, debug_logger=None, capabilities=None, telemetry=None, knowledge=public_text):
         self.provider = provider
         self.debug_logger = debug_logger
         self.capabilities = capabilities or CapabilityRegistry()
+        self.knowledge = knowledge
         self.telemetry = telemetry or (lambda event_type, **fields: False)
 
     def invitation(self, intent, recent):
@@ -140,6 +165,12 @@ class ChatService:
                             response_action='answer_with_public_evidence', certainty='high')
         serious = state.serious
         external_identity = state.interaction_kind == 'external_entity_identity'
+        facts = self.knowledge(locale) if state.requires_oes_facts and not serious else {}
+        # Bound candidate context without truncating individual approved statements.
+        candidates = {}
+        for key, fact in facts.items():
+            if len(json.dumps({**candidates, key: fact})) <= 3600:
+                candidates[key] = fact
         instruction = SYSTEM_IDENTITY
         if not external_identity:
             instruction += "\n\n" + PUBLIC_CONTEXT
@@ -164,7 +195,7 @@ class ChatService:
         if serious:
             instruction += "\n\n" + SERIOUS_INSTRUCTION + "\n" + serious_selection_instruction()
         elif state.requires_oes_facts:
-            instruction += "\n\n" + public_fact_selection_instruction()
+            instruction += "\n\n" + public_fact_selection_instruction(candidates)
 
         # Grounded selection receives no untrusted conversation prose. Ordinary and
         # hypothetical turns retain only conversational exchanges, excluding earlier
@@ -198,6 +229,11 @@ class ChatService:
                     data['company_topic'] = token
             return data
 
+        if EXPLICIT_OES_ENTITY.search(message) and PRIVATE_COMPANY_REQUEST.search(message):
+            yield from emit(deterministic_response('company_followup_limitation', locale),
+                            done_data=company_completion(explicit_company_topic(message)))
+            return
+
         if followup_response:
             yield from emit(deterministic_response(followup_response, locale),
                             done_data=company_completion(retained_topic or active_company_topic(history)))
@@ -219,10 +255,17 @@ class ChatService:
             yield from emit(deterministic_response('request_location', locale))
             return
 
+        if locale == DEFAULT_LOCALE:
+            public_id = _direct_public_fact(message)
+            if public_id:
+                yield from emit(self.knowledge(locale).get(public_id, DEFAULT_LIMITATION),
+                                done_data=company_completion(explicit_company_topic(message)))
+                return
+
         if state.requires_oes_facts and not serious and locale == DEFAULT_LOCALE:
-            overview = approved_product_overview(message)
+            overview = approved_product_overview(message, facts)
             if overview:
-                yield from emit(overview)
+                yield from emit(overview, done_data=company_completion(explicit_company_topic(message)))
                 return
 
         if state.response_action == 'answer_with_public_evidence':
@@ -474,10 +517,13 @@ class ChatService:
                 candidate = provider_candidate(messages, active_attempt)
                 try:
                     rendered = (render_serious_selection(candidate, message) if serious
-                                else render_public_fact_selection(candidate))
+                                else render_public_fact_selection(candidate, {
+                                    key: value for key, value in self.knowledge(locale).items()
+                                    if candidates.get(key) == value
+                                }))
                 except Exception as error:
                     raise ServiceFailure('grounded_rendering') from error
-                yield from emit(rendered)
+                yield from emit(rendered, done_data=company_completion(explicit_company_topic(message)))
                 return
 
             # Ordinary answers are buffered so hard factual/self-model boundaries can

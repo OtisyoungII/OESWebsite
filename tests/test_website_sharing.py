@@ -69,6 +69,6 @@ class WebsiteSharingTests(unittest.TestCase):
                 for path in ('/', '/products/drinks-with-friendz'):
                     with self.subTest(enabled=enabled, path=path):
                         body = self.client.get(path).get_data(as_text=True)
-                        self.assertEqual('issues with the app’s Google Maps integration' in body, enabled)
+                        self.assertEqual('issues with its Google Maps integration' in body, enabled)
                         self.assertIn('apps.apple.com/us/app/drinks-with-friendz/id6803617345', body)
                         self.assertIn('/drinks-with-friendz/privacy', body)

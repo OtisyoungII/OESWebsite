@@ -270,7 +270,7 @@ class SituationTests(unittest.TestCase):
                 draft = 'OES promised delivery by Friday.'
                 provider = DraftProvider([draft])
                 events = list(ChatService(provider).stream(message, [], {}))
-                self.assertEqual(len(provider.calls), 1)
+                self.assertEqual(len(provider.calls), 0 if 'private bank balances' in message else 1)
                 self.assertNotIn(draft, str(events))
                 self.assertEqual(events[-1].kind, 'done')
 

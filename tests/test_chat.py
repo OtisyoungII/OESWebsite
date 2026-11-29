@@ -320,16 +320,15 @@ class ChatTests(unittest.TestCase):
         self.assertIn('answer normally', self.provider.calls[0][0]['content'])
 
     def test_public_context_includes_all_demonstrated_products(self):
-        self.post({'message':'What is Drinks With Friendz?'}).get_data()
-        instruction = self.provider.calls[0][0]['content']
-        self.assertIn('Drinks With Friendz is a client project developed by OES', instruction)
-        self.assertIn('Sportfolio is an OES multi-sport platform', instruction)
-        self.assertIn('https://sportfolio-api-ktd5.onrender.com/', instruction)
-        self.assertIn('OES develops intelligent software', instruction)
+        body = self.post({'message':'What is Drinks With Friendz?'}).get_data(as_text=True)
+        self.assertIn('OES developed Drinks With Friendz as client work', body)
+        self.assertIn('https://apps.apple.com/us/app/drinks-with-friendz/id6803617345', body)
+        self.assertNotIn('testflight.apple.com', body)
+        self.assertEqual(self.provider.calls, [])
 
     def test_public_context_includes_official_product_communities(self):
-        self.post({'message':'Where are the product communities?'}).get_data()
-        instruction = self.provider.calls[0][0]['content']
+        instruction = self.post({'message':'Where are the product communities?'}).get_data(as_text=True)
+        self.assertEqual(self.provider.calls, [])
         self.assertIn('https://otisexecutionsystems.com/chaseingreen/getting-started', instruction)
         self.assertIn('https://otisexecutionsystems.com/lottovate', instruction)
         self.assertNotIn('https://discord.gg/', instruction)

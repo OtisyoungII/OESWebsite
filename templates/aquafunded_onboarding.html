@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "chaseingreen_links.html" import app_store, support %}
+{% from "chaseingreen_links.html" import app_store, support with context %}
 {% block title %}AquaFunded Setup Guide | ChaseInGreen and OES{% endblock %}
 {% block description %}Follow AquaFunded setup from comparing CFD challenges through signing into MatchTrader.{% endblock %}
 {% block page_styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/product-guide.css') }}">{% endblock %}

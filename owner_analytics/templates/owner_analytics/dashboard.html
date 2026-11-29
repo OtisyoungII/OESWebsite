@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>OES Owner Knowledge</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/owner-analytics.css') }}">
+</head>
+<body class="owner-shell">
+<main>
+  <h1>Eyeball public knowledge</h1>
+  <p>Active public revision: {{ active_revision }} · All dates are UTC.</p>
+  <p>Enter only content intended for public release. Saving a draft does not publish it.</p>
+  <form method="post" action="{{ url_for('owner_analytics.change') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label>Fact ID <input name="fact_id" required maxlength="64" pattern="[a-z][a-z0-9_]*"></label>
+    <label>Public fact record <textarea name="record" required rows="8" cols="48">{"product":"company","text":"","source":"https://otisexecutionsystems.com/","urls":[],"translations":{}}</textarea></label>
+    <button name="action" value="draft">Save draft</button>
+  </form>
+  <h2>Drafts and publication preview</h2>
+  {% for id, version, record, preview in drafts %}
+  <article class="owner-card">
+    <h3>{{ id }}</h3><p>{{ preview }}</p><pre>{{ record | tojson(indent=2) }}</pre>
+    <form method="post" action="{{ url_for('owner_analytics.change') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="fact_id" value="{{ id }}">
+      <input type="hidden" name="version" value="{{ version }}">
+      <label>Effective UTC <input type="datetime-local" name="effective"></label>
+      <label>Expires UTC <input type="datetime-local" name="expires"></label>
+      <button name="action" value="publish">Publish reviewed draft</button>
+    </form>
+    <details><summary>Edit draft</summary>
+      <form method="post" action="{{ url_for('owner_analytics.change') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="hidden" name="fact_id" value="{{ id }}">
+        <label>Public fact record <textarea required name="record" rows="8" cols="48">{{ record | tojson(indent=2) }}</textarea></label>
+        <button name="action" value="draft">Save draft changes</button>
+      </form>
+    </details>
+  </article>
+  {% else %}<p>No drafts.</p>{% endfor %}
+  <h2>Active public facts</h2>
+  {% for id, content in active %}
+  <article class="owner-card">
+    <h3>{{ id }}</h3><p>{{ content }}</p>
+    <form method="post" action="{{ url_for('owner_analytics.change') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="fact_id" value="{{ id }}">
+      <button name="action" value="withdraw">Withdraw public fact</button>
+    </form>
+  </article>
+  {% else %}<p>No effective facts are available.</p>{% endfor %}
+  <h2>Publication audit and revision history</h2>
+  {% for id, version, record, effective, expires, owner, recorded in revisions %}
+  <article class="owner-card">
+    <h3>{{ id }} · {{ version }}</h3>
+    <p>{{ 'Publication' if record else 'Withdrawal' }} by {{ owner }} at {{ recorded }} · Effective {{ effective }}{% if expires %} · Expires {{ expires }}{% endif %}</p>
+    {% if record %}
+    <details><summary>Approved revision</summary><pre>{{ record | tojson(indent=2) }}</pre></details>
+    <form method="post" action="{{ url_for('owner_analytics.change') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="fact_id" value="{{ id }}">
+      <input type="hidden" name="version" value="{{ version }}">
+      <button name="action" value="restore">Restore as draft</button>
+    </form>
+    {% endif %}
+  </article>
+  {% endfor %}
+  <form method="post" action="{{ url_for('owner_analytics.logout') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <button type="submit">Sign out</button>
+  </form>
+</main>
+</body>
+</html>

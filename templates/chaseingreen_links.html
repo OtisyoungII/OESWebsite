@@ -1,6 +1,6 @@
 {% macro app_store() -%}
-<a class="guide-primary" href="https://apps.apple.com/us/app/chaseingreen/id6770096789"
-   data-product-event="external_product_link_activated" data-product-target="chaseingreen" data-marketing-click="app_store">Download on the App Store</a>
+{% if chase_app_store %}<a class="guide-primary" href="{{ chase_app_store }}"
+   data-product-event="external_product_link_activated" data-product-target="chaseingreen" data-marketing-click="app_store">Download on the App Store</a>{% endif %}
 {%- endmacro %}
 
 {% macro support() -%}

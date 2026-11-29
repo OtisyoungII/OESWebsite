@@ -173,10 +173,13 @@ def chat():
     clarification_store = current_app.extensions['chat_clarifications']
     company_topic_store = current_app.extensions['chat_company_topics']
     *stream_args, conversation_id, company_topic = args
+    from public_knowledge import public_text
+    app = current_app._get_current_object()
 
     def generate():
         stream = ChatService(provider, debug_logger=debug_logger,
-                             capabilities=capabilities, telemetry=telemetry).stream(
+                             capabilities=capabilities, telemetry=telemetry,
+                             knowledge=lambda locale: public_text(locale, app=app)).stream(
                                  *stream_args, continuity_store=continuity_store,
                                  clarification_store=clarification_store,
                                  conversation_id=conversation_id, company_topic=company_topic,
