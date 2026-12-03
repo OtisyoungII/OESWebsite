@@ -88,7 +88,7 @@ IMPORTANT RULES:
 
     <meta
         property="og:image"
-        content="{{ url_for('static', filename='images/oes-logo.svg', _external=True) }}"
+        content="{% block og_image %}{{ url_for('static', filename='images/oes-logo.svg', _external=True) }}{% endblock %}"
     >
 
     <meta

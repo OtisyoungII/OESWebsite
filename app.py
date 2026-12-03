@@ -1,6 +1,7 @@
 import os
 
 from flask import Flask, redirect, render_template, url_for
+import rush_and_risk
 from chat import init_chat
 from product_intelligence import init_product_intelligence
 
@@ -39,7 +40,18 @@ def home():
     return render_template(
         "index.html",
         sportfolio_web_url=app.config["SPORTFOLIO_WEB_URL"],
+        rush=rush_and_risk,
     )
+
+
+@app.get("/products")
+def products():
+    return render_template("products.html", rush=rush_and_risk)
+
+
+@app.get("/products/rush-and-risk")
+def rush_product():
+    return render_template("rush_and_risk.html", rush=rush_and_risk)
 
 
 @app.route("/chaseingreen")

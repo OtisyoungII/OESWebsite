@@ -1,6 +1,8 @@
 """Public policy and explicitly reviewed website facts; no runtime retrieval."""
 import re
 
+import rush_and_risk
+
 POP_CULTURE_POLICY = """Do not introduce celebrities, influencers, gossip, fandoms,
 viral personalities, musicians, actors, or pop-culture comparisons unless the user
 raised them. Never use them as generic humor, analogies, slang explanations, or filler.
@@ -72,7 +74,12 @@ SYSTEM_IDENTITY += "\n" + POP_CULTURE_POLICY
 # Sportfolio: homepage baseball field-test and scoring demonstration.
 CHASE_APP_STORE = 'https://apps.apple.com/us/app/chaseingreen/id6770096789'
 SPORTFOLIO_FIELD_TEST = 'https://sportfolio-api-ktd5.onrender.com/'
+RUSH_NAME = r'rush\s*(?:&|and|or)\s*risk'
 PRODUCT_OVERVIEWS = {
+    'rush_and_risk': (
+        f'{rush_and_risk.DESCRIPTION} Install Apple TestFlight, then open the invitation to join the beta. '
+        f'Invitation: {rush_and_risk.TESTFLIGHT}\nLearn more: {rush_and_risk.PAGE}'
+    ),
     'chaseingreen': (
         'ChaseInGreen helps traders review market context, plan risk and log trades. '
         'Free covers essential context and planning. Gold adds AI market analysis, '
@@ -86,6 +93,19 @@ PRODUCT_OVERVIEWS = {
         f'Try the web field test on Android or desktop: {SPORTFOLIO_FIELD_TEST}'
     ),
 }
+
+
+def approved_rush_and_risk_answer(message):
+    """Resolve standalone beta and overview questions from approved copy."""
+    if re.fullmatch(
+        rf"\s*(?:(?:what is|what['’]?s|tell me about)\s+{RUSH_NAME}"
+        rf"|is {RUSH_NAME} (?:out|released|available(?: on (?:the )?app store)?)"
+        rf"|(?:where|how) (?:can|do) i (?:play|download|get|test|beta[- ]test) {RUSH_NAME}"
+        rf"|how (?:can|do) i join (?:the )?{RUSH_NAME} (?:testflight )?beta)[?!.\s]*",
+        message, re.I,
+    ):
+        return PRODUCT_OVERVIEWS['rush_and_risk']
+    return None
 
 
 def approved_product_overview(message):
@@ -148,6 +168,13 @@ PUBLIC_FACTS = {
     'contact': 'Contact OES at info@otisexecutionsystems.com for confirmed information.',
 }
 
+def public_facts_for(message):
+    if re.search(rf'\b{RUSH_NAME}\b', message, re.I):
+        return {'rush_and_risk': PRODUCT_OVERVIEWS['rush_and_risk'],
+                'contact': PUBLIC_FACTS['contact']}
+    return PUBLIC_FACTS
+
+
 # Serious answers use selection, never model-authored assertions. This deliberately
 # small public fact registry is the software authority until reviewed facts expand.
 SERIOUS_FACTS = {
@@ -181,27 +208,27 @@ def serious_selection_instruction():
             + json.dumps(SERIOUS_FACTS))
 
 
-def public_fact_selection_instruction():
+def public_fact_selection_instruction(facts=PUBLIC_FACTS):
     import json
     return ("Select up to four relevant approved fact IDs. Return exactly this JSON schema: "
             '{"fact_ids":["one_id"]}. Use string IDs, never numbers. Return no other keys '
             "or prose. Do not copy the registry object or its values into your answer. "
-            "Approved reference registry (keys are fact IDs): " + json.dumps(PUBLIC_FACTS))
+            "Approved reference registry (keys are fact IDs): " + json.dumps(facts))
 
 
-def render_public_fact_selection(candidate):
+def render_public_fact_selection(candidate, facts=PUBLIC_FACTS):
     import json
     try:
         selection = json.loads(candidate)
         ids = selection['fact_ids']
         if (set(selection) != {'fact_ids'} or not isinstance(ids, list) or len(ids) > 4
-                or any(not isinstance(key, str) or key not in PUBLIC_FACTS for key in ids)):
+                or any(not isinstance(key, str) or key not in facts for key in ids)):
             raise ValueError('Invalid fact selection')
     except (ValueError, TypeError, KeyError):
         ids = []
     if not ids:
         return 'That information is not in the approved public OES facts. ' + PUBLIC_FACTS['contact']
-    return '\n\n'.join(PUBLIC_FACTS[key] for key in dict.fromkeys(ids))
+    return '\n\n'.join(facts[key] for key in dict.fromkeys(ids))
 
 
 def serious_limitation(message):

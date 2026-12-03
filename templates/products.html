@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Products | Otis Execution Systems{% endblock %}
+{% block description %}Explore the products built by Otis Execution Systems in Detroit.{% endblock %}
+{% block og_title %}{{ self.title() }}{% endblock %}
+{% block og_description %}{{ self.description() }}{% endblock %}
+{% block page_styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/rush-and-risk.css') }}">{% endblock %}
+{% block content %}
+<div class="products-page">
+  <h1>OES Products</h1>
+  <div class="products-page__grid">
+    <article><h2><a href="{{ url_for('home', product='chaseingreen', _anchor='products') }}">ChaseInGreen</a></h2><p>Trading research and planning.</p></article>
+    <article><h2><a href="{{ url_for('home', product='lottovate', _anchor='products') }}">Lottovate</a></h2><p>Lottery history and analysis.</p></article>
+    <article><h2><a href="{{ url_for('home', product='sportfolio', _anchor='products') }}">Sportfolio</a></h2><p>Scoring, rosters, and player records.</p></article>
+    <article>
+      <h2><a href="{{ url_for('rush_product') }}">{{ rush.NAME }}</a></h2>
+      <p class="products-page__status">{{ rush.STATUS }}</p>
+      <p>{{ rush.DESCRIPTION }}</p>
+      <a class="products-page__action" href="{{ rush.TESTFLIGHT }}">Join TestFlight Beta</a>
+    </article>
+  </div>
+</div>
+{% endblock %}

@@ -1,7 +1,7 @@
 """Request-local observations and response constraints, never visitor profiling."""
 from dataclasses import dataclass, asdict
 import re
-from .policy import is_serious, HARMLESS_TEASING, CASUAL_VOICE, TEASING_STYLE
+from .policy import RUSH_NAME, is_serious, HARMLESS_TEASING, CASUAL_VOICE, TEASING_STYLE
 from .localization import DETERMINISTIC_RESPONSES
 
 
@@ -71,7 +71,7 @@ def business_conversation_kind(message, context):
 IDENTITY = re.compile(
     r'\b(?:are (?:you|u) (?:an? )?(?:ai|human|bot)|(?:do|can) you (?:have feelings|feel))\b'
     r'|^\s*what are you(?:\s+really)?\s*[?.!]*\s*$', re.I)
-OES_FACTS = re.compile(r'\b(oes|otis execution systems|chaseingreen|lottovate|sportfolio|drinks with friendz|trading companion|lottery assistant|sports platform)\b', re.I)
+OES_FACTS = re.compile(rf'\b(oes|otis execution systems|chaseingreen|lottovate|sportfolio|drinks with friendz|{RUSH_NAME}|trading companion|lottery assistant|sports platform)\b', re.I)
 HYPOTHETICAL_OES = re.compile(
     r'\b(?:could|would|can|should|might)\s+(?:oes|otis execution systems)\s+'
     r'(?:build|make|develop|design|create)\b|\b(?:brainstorm|design|imagine|propose)\b.{0,80}\b(?:for\s+)?(?:oes|otis execution systems)\b',

@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Rush &amp; Risk | Otis Execution Systems{% endblock %}
+{% block description %}{{ rush.DESCRIPTION }} {{ rush.STATUS }}.{% endblock %}
+{% block og_title %}{{ self.title() }}{% endblock %}
+{% block og_description %}{{ self.description() }}{% endblock %}
+{% block og_image %}https://otisexecutionsystems.com{{ url_for('static', filename='images/social/rush-and-risk-1200x630.png') }}{% endblock %}
+{% block page_styles %}
+<link rel="canonical" href="{{ rush.PAGE }}">
+<meta property="og:url" content="{{ rush.PAGE }}">
+<meta property="og:image:alt" content="Rush &amp; Risk arcade game app icon">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/rush-and-risk.css') }}">
+{% endblock %}
+{% block content %}
+<div class="products-page">
+  <div class="products-page__split">
+    <div>
+      <p><a href="{{ url_for('products') }}">OES products</a></p>
+      <h1>{{ rush.NAME }}</h1>
+      <p class="products-page__status">{{ rush.STATUS }}</p>
+      <p>{{ rush.DESCRIPTION }}</p>
+      <a class="products-page__action" href="{{ rush.TESTFLIGHT }}">Join TestFlight Beta</a>
+    </div>
+    <img src="{{ url_for('static', filename='images/rush-and-risk/app-icon.png') }}"
+      alt="Rush &amp; Risk app icon with flying records above the catcher" width="1024" height="1024">
+  </div>
+  <section class="products-page__split" aria-labelledby="rush-gameplay">
+    <div>
+      <h2 id="rush-gameplay">Catch the next record</h2>
+      <p>Turn your device sideways. Tap or drag to line up the catcher with falling records. Gusts change their path, and birds can swoop in and steal them.</p>
+      <p>The challenge builds across 20 levels in the beta build. Look out for earthquakes later on, and earn power-ups by catching records.</p>
+    </div>
+    <figure>
+      <img src="{{ url_for('static', filename='images/rush-and-risk/title-art.png') }}"
+        alt="Illustrated player at a computer above the Rush or Risk title" width="1201" height="1200" loading="lazy">
+      <figcaption>Artwork from the game’s title screen.</figcaption>
+    </figure>
+  </section>
+</div>
+{% endblock %}
