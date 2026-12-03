@@ -38,6 +38,13 @@ drinks.actions = [
   { label: "Drinks With Friendz Privacy Policy", href: "/drinks-with-friendz/privacy" },
 ];
 
+const rush = baseProducts.find((product) => product.id === "rush-and-risk");
+const rushTestFlight = document.body.dataset.rushTestflight;
+if (rushTestFlight) {
+  rush.status = document.body.dataset.rushStatus;
+  rush.actions.unshift({ label: "Join TestFlight Beta", href: rushTestFlight, primary: true });
+}
+
 const products = baseProducts.filter((product) => product.id !== "drinkswithfriendz");
 const clientProjects = [drinks];
 
@@ -64,6 +71,7 @@ const actionMarkup = (action, product) => action.disabled
 
 const experienceMarkup = (product) => {
   const demos = {
+    "rush-and-risk": `<div class="product-demo"><div class="product-identity"><img src="/static/images/rush-and-risk/app-icon.png" alt="Rush &amp; Risk app icon" width="1024" height="1024" loading="lazy" decoding="async"><div class="product-demo__heading"><strong>Catch falling records.</strong><small>Tap or drag the catcher as the wind shifts and the levels get tougher.</small></div></div></div>`,
     chaseingreen: `<section class="product-demo product-demo--chase" data-product-demo="chaseingreen" aria-labelledby="demo-chase-title">
       <div class="chase-brand"><img src="/static/images/chaseingreen/chaseingreen-bull-bear-sculpted.webp" alt="Sculpted gold bull and bear emblem for ChaseInGreen" width="768" height="768" loading="lazy" decoding="async"><div class="product-demo__heading"><span>Illustrative market workspace</span><strong id="demo-chase-title">Read context, plan risk.</strong><small>Explore how timeframe, pressure and risk context can support a trading plan.</small></div></div>
       <div class="market-display" data-market-display>

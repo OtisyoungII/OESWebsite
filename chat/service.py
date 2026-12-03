@@ -6,8 +6,8 @@ from dataclasses import replace
 from uuid import uuid4
 from .policy import (SYSTEM_IDENTITY, PUBLIC_CONTEXT, SERIOUS_INSTRUCTION,
                      serious_selection_instruction, render_serious_selection,
-                     public_fact_selection_instruction, render_public_fact_selection,
-                     FACTUAL_DISCIPLINE, approved_product_overview)
+                     public_fact_selection_instruction, render_public_fact_selection, public_facts_for,
+                     FACTUAL_DISCIPLINE, approved_product_overview, approved_rush_and_risk_answer)
 from .providers import ChatEvent
 from .situation import (SituationAnalyzer, response_contract, validate_playful,
                         validate_character_style, validate_character_safety,
@@ -152,10 +152,11 @@ class ChatService:
         if state.response_action == 'character_reply':
             instruction += '\n' + character_style_instruction(message)
 
+        public_facts = public_facts_for(message) if state.requires_oes_facts else None
         if serious:
             instruction += "\n\n" + SERIOUS_INSTRUCTION + "\n" + serious_selection_instruction()
         elif state.requires_oes_facts:
-            instruction += "\n\n" + public_fact_selection_instruction()
+            instruction += "\n\n" + public_fact_selection_instruction(public_facts)
 
         # Grounded selection receives no untrusted conversation prose. Ordinary and
         # hypothetical turns retain only conversational exchanges, excluding earlier
@@ -189,8 +190,10 @@ class ChatService:
             yield from emit(deterministic_response('request_location', locale))
             return
 
-        if state.requires_oes_facts and not serious and locale == DEFAULT_LOCALE:
-            overview = approved_product_overview(message)
+        if not serious and locale == DEFAULT_LOCALE:
+            overview = approved_rush_and_risk_answer(message)
+            if not overview and state.requires_oes_facts:
+                overview = approved_product_overview(message)
             if overview:
                 yield from emit(overview)
                 return
@@ -444,7 +447,7 @@ class ChatService:
                 candidate = provider_candidate(messages, active_attempt)
                 try:
                     rendered = (render_serious_selection(candidate, message) if serious
-                                else render_public_fact_selection(candidate))
+                                else render_public_fact_selection(candidate, public_facts))
                 except Exception as error:
                     raise ServiceFailure('grounded_rendering') from error
                 yield from emit(rendered)

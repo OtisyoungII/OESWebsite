@@ -38,6 +38,12 @@ export const oesContent = Object.freeze({
       note: "On Android? You can join Sportfolio testing through the web app while native mobile support continues to expand."
     },
     {
+      id: "rush-and-risk", name: "Rush & Risk", category: "Arcade Game", status: "In development",
+      description: "Catch falling records in a Detroit-inspired arcade game for iPhone and iPad. Wind gusts change their path and birds can swoop in and steal them.",
+      features: ["Touch and drag controls", "Landscape play", "Progressively tougher levels"],
+      actions: [{ label: "Explore Rush & Risk", href: "/products/rush-and-risk" }]
+    },
+    {
       id: "drinkswithfriendz", name: "Drinks With Friendz", category: "Client application developed by OES", status: "Available on the App Store",
       description: "Find nearby places, explore them on a map and open the details needed to plan the next stop. OES developed this iPhone experience for the Drinks With Friendz client brand.",
       features: ["Native SwiftUI development", "Interactive maps and radius-based discovery", "Venue categories, photos, ratings and hours", "Calling, websites, sharing and directions", "Available on iPhone"],
