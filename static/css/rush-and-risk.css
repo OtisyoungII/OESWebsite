@@ -30,3 +30,35 @@
 @media (max-width: 650px) {
   .products-page__split, .products-page__grid { grid-template-columns: minmax(0, 1fr); }
 }
+
+.rush-page { --rush-cyan: #55e6f4; background: radial-gradient(circle at 82% 9%, #0a5b73 0, transparent 33%), linear-gradient(155deg, #052647, #031527 65%, #020b17); color: #f5fbff; min-height: 100vh; }
+.rush-shell { width: min(72rem, calc(100% - 2.5rem)); margin: auto; padding: clamp(7rem, 11vw, 9rem) 0 5rem; }
+.rush-shell--document { max-width: 58rem; }
+.rush-page p { font-size: 1.05rem; line-height: 1.7; }
+.rush-page a { color: var(--rush-cyan); text-underline-offset: .2em; }
+.rush-page a:focus-visible { outline: 3px solid var(--rush-cyan); outline-offset: 4px; }
+.rush-page h1, .rush-page h2, .rush-page h3 { line-height: 1.1; letter-spacing: -.03em; }
+.rush-page h1 { font-size: clamp(3.25rem, 9vw, 7.5rem); margin: .2em 0; }
+.rush-page h1 em { color: var(--rush-cyan); font-style: normal; }
+.rush-page h2 { font-size: clamp(2rem, 4vw, 3.3rem); margin: .2em 0 .6em; }
+.rush-page h3 { font-size: 1.35rem; margin: 0 0 .6rem; }
+.rush-breadcrumb { display: flex; gap: .8rem; align-items: center; color: #b4d6e7; margin-bottom: 2rem; }
+.rush-kicker { color: var(--rush-cyan); text-transform: uppercase; font-size: .9rem !important; font-weight: 800; letter-spacing: .16em; }
+.rush-lede { font-size: clamp(1.3rem, 2.6vw, 1.8rem) !important; font-weight: 700; line-height: 1.35 !important; }
+.rush-status { display: inline-block; padding: .55rem .85rem; border: 1px solid #2b9aa9; background: #07394c; border-radius: .4rem; color: #c9faff; font-weight: 700; }
+.rush-hero { display: grid; grid-template-columns: 1.15fr .85fr; gap: clamp(2rem, 5vw, 5rem); align-items: center; padding-bottom: 4rem; }
+.rush-hero__art { margin: 0; }
+.rush-hero__art img { width: 100%; height: auto; display: block; border-radius: 1.25rem; border: 1px solid #4c99a9; box-shadow: 0 2rem 4rem #0008; }
+.rush-hero__art figcaption { color: #bdd3df; font-size: .88rem; margin-top: .7rem; }
+.rush-actions { display: flex; flex-wrap: wrap; gap: .8rem; margin: 1.25rem 0; }
+.rush-page .rush-button { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: .7rem 1.1rem; background: var(--rush-cyan); color: #032237; text-decoration: none; border-radius: .45rem; font-weight: 800; }
+.rush-page .rush-button--quiet { color: #e7fbff; background: transparent; border: 1px solid #5bcbd6; }
+.rush-price { color: #d1e4ed; }
+.rush-section { padding: 3.5rem 0; border-top: 1px solid #3b6d84; }
+.rush-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+.rush-grid article { padding: 1.5rem; background: #0a304e; border: 1px solid #346b80; border-radius: .7rem; }
+.rush-grid article p { margin-bottom: 0; }
+.rush-section--competition { max-width: 58rem; }
+.rush-bottom { display: flex; align-items: center; justify-content: space-between; gap: 2rem; }
+@media (max-width: 760px) { .rush-hero, .rush-grid { grid-template-columns: 1fr; } .rush-hero__art { max-width: 34rem; } .rush-bottom { display: block; } }
+@media (max-width: 480px) { .rush-shell { width: min(100% - 2rem, 72rem); padding-top: 6.5rem; } .rush-actions { flex-direction: column; align-items: stretch; } .rush-hero { padding-bottom: 2rem; } .rush-section { padding: 2.5rem 0; } }

@@ -51,7 +51,22 @@ def products():
 
 @app.get("/products/rush-and-risk")
 def rush_product():
+    return redirect(url_for('rush_or_risk'), code=301)
+
+
+@app.get("/rush-or-risk")
+def rush_or_risk():
     return render_template("rush_and_risk.html", rush=rush_and_risk)
+
+
+@app.get("/rush-or-risk/support")
+def rush_or_risk_support():
+    return render_template("rush_or_risk_support.html", rush=rush_and_risk)
+
+
+@app.get("/rush-or-risk/privacy")
+def rush_or_risk_privacy():
+    return render_template("rush_or_risk_privacy.html", rush=rush_and_risk)
 
 
 @app.route("/chaseingreen")

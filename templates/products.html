@@ -12,7 +12,7 @@
     <article><h2><a href="{{ url_for('home', product='lottovate', _anchor='products') }}">Lottovate</a></h2><p>Lottery history and analysis.</p></article>
     <article><h2><a href="{{ url_for('home', product='sportfolio', _anchor='products') }}">Sportfolio</a></h2><p>Scoring, rosters, and player records.</p></article>
     <article>
-      <h2><a href="{{ url_for('rush_product') }}">{{ rush.NAME }}</a></h2>
+      <h2><a href="{{ url_for('rush_or_risk') }}">{{ rush.NAME }}</a></h2>
       <p class="products-page__status">{{ rush.STATUS }}</p>
       <p>{{ rush.DESCRIPTION }}</p>
       <a class="products-page__action" href="{{ rush.TESTFLIGHT }}">Join TestFlight Beta</a>

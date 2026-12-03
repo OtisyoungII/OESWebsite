@@ -1,39 +1,27 @@
 {% extends "base.html" %}
-{% block title %}Rush &amp; Risk | Otis Execution Systems{% endblock %}
-{% block description %}{{ rush.DESCRIPTION }} {{ rush.STATUS }}.{% endblock %}
-{% block og_title %}{{ self.title() }}{% endblock %}
-{% block og_description %}{{ self.description() }}{% endblock %}
-{% block og_image %}https://otisexecutionsystems.com{{ url_for('static', filename='images/social/rush-and-risk-1200x630.png') }}{% endblock %}
-{% block page_styles %}
-<link rel="canonical" href="{{ rush.PAGE }}">
-<meta property="og:url" content="{{ rush.PAGE }}">
-<meta property="og:image:alt" content="Rush &amp; Risk arcade game app icon">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/rush-and-risk.css') }}">
-{% endblock %}
+{% block title %}Rush or Risk | Otis Execution Systems{% endblock %}
+{% block description %}{{ rush.DESCRIPTION }} Test the beta on TestFlight. Paid release pending.{% endblock %}
+{% block og_title %}Rush or Risk | Otis Execution Systems{% endblock %}
+{% block og_description %}{{ rush.DESCRIPTION }}{% endblock %}
+{% block page_styles %}<link rel="canonical" href="{{ rush.PAGE }}"><link rel="stylesheet" href="{{ url_for('static', filename='css/rush-and-risk.css') }}">{% endblock %}
 {% block content %}
-<div class="products-page">
-  <div class="products-page__split">
-    <div>
-      <p><a href="{{ url_for('products') }}">OES products</a></p>
-      <h1>{{ rush.NAME }}</h1>
-      <p class="products-page__status">{{ rush.STATUS }}</p>
-      <p>{{ rush.DESCRIPTION }}</p>
-      <a class="products-page__action" href="{{ rush.TESTFLIGHT }}">Join TestFlight Beta</a>
+<div class="rush-page"><div class="rush-shell">
+  <nav class="rush-breadcrumb" aria-label="Breadcrumb"><a href="{{ url_for('products') }}">OES products</a><span>/</span><span>Rush or Risk</span></nav>
+  <section class="rush-hero" aria-labelledby="rush-title">
+    <div><p class="rush-kicker">Detroit record-catching arcade</p><h1 id="rush-title">Rush <em>or</em> Risk</h1><p class="rush-lede">Catch the record. Read the hazard. Keep the mix alive.</p>
+      <p>Tap or drag your catcher through a 20-level campaign. Earn Shield and Slow Motion, then react to gusts, record-stealing birds, and late-game earthquakes. Clear Level 20 to unlock Endless Mode.</p>
+      <p class="rush-status">TestFlight beta available · Paid App Store release pending approval</p>
+      <div class="rush-actions"><a class="rush-button" href="{{ rush.TESTFLIGHT }}" target="_blank" rel="noopener noreferrer" data-product-event="testflight_link_activated" data-product-target="rush-and-risk">Join the TestFlight beta</a><a class="rush-button rush-button--quiet" href="{{ url_for('rush_or_risk_support') }}">Support</a></div>
+      <p class="rush-price">Planned US App Store price: <strong>$2.99 one time</strong>. No advertisements, subscriptions, or in-app purchases.</p>
     </div>
-    <img src="{{ url_for('static', filename='images/rush-and-risk/app-icon.png') }}"
-      alt="Rush &amp; Risk app icon with flying records above the catcher" width="1024" height="1024">
-  </div>
-  <section class="products-page__split" aria-labelledby="rush-gameplay">
-    <div>
-      <h2 id="rush-gameplay">Catch the next record</h2>
-      <p>Turn your device sideways. Tap or drag to line up the catcher with falling records. Gusts change their path, and birds can swoop in and steal them.</p>
-      <p>The challenge builds across 20 levels in the beta build. Look out for earthquakes later on, and earn power-ups by catching records.</p>
-    </div>
-    <figure>
-      <img src="{{ url_for('static', filename='images/rush-and-risk/title-art.png') }}"
-        alt="Illustrated player at a computer above the Rush or Risk title" width="1201" height="1200" loading="lazy">
-      <figcaption>Artwork from the game’s title screen.</figcaption>
-    </figure>
+    <figure class="rush-hero__art"><img src="{{ url_for('static', filename='images/rush-and-risk/title-art.png') }}" alt="Original Rush or Risk title artwork showing a player at a computer" width="1201" height="1200"><figcaption>Original game title artwork. Gameplay screenshots will follow device capture.</figcaption></figure>
   </section>
-</div>
+  <section class="rush-section" aria-labelledby="rush-how"><p class="rush-kicker">The game</p><h2 id="rush-how">One more record changes everything.</h2><div class="rush-grid">
+    <article><h3>20-level campaign</h3><p>Start at Level 1 and advance through each stage. A continuous run can compete on cumulative campaign score; level selection remains available for local progression.</p></article>
+    <article><h3>Endless Mode</h3><p>Finish the campaign to unlock an open-ended score chase. Local personal bests remain available even when Game Center is unavailable.</p></article>
+    <article><h3>Power-ups and hazards</h3><p>Earn Shield and Slow Motion while wind shifts records, birds carry them away, and earthquakes disrupt the later stages.</p></article>
+  </div></section>
+  <section class="rush-section rush-section--competition" aria-labelledby="rush-competition"><p class="rush-kicker">Competition</p><h2 id="rush-competition">Chase a better run.</h2><p>The game includes seven achievement triggers, from your first catch to clearing Level 20. Native Game Center integration is built for Arcade Champions, Endless Legends, and a seven-day Weekly Rush. Live leaderboard and achievement configuration and physical testing are still pending, so competition is planned for the commercial release.</p></section>
+  <section class="rush-section rush-bottom" aria-labelledby="rush-next"><div><p class="rush-kicker">Play the beta</p><h2 id="rush-next">Ready to catch the next record?</h2><p>TestFlight is the current way to try Rush or Risk. The paid App Store release has not been approved.</p></div><div class="rush-actions"><a class="rush-button" href="{{ rush.TESTFLIGHT }}" target="_blank" rel="noopener noreferrer">Open TestFlight</a><a class="rush-button rush-button--quiet" href="{{ url_for('rush_or_risk_privacy') }}">Game privacy policy</a></div></section>
+</div></div>
 {% endblock %}

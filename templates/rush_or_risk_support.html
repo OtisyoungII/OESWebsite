@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Rush or Risk Support | Otis Execution Systems{% endblock %}
+{% block description %}Support for the Rush or Risk iPhone and iPad arcade game by Otis Execution Systems LLC.{% endblock %}
+{% block page_styles %}<link rel="canonical" href="https://otisexecutionsystems.com/rush-or-risk/support"><link rel="stylesheet" href="{{ url_for('static', filename='css/rush-and-risk.css') }}">{% endblock %}
+{% block content %}
+<div class="rush-page"><div class="rush-shell rush-shell--document">
+  <nav class="rush-breadcrumb" aria-label="Breadcrumb"><a href="{{ url_for('rush_or_risk') }}">Rush or Risk</a><span>/</span><span>Support</span></nav>
+  <p class="rush-kicker">Player help</p><h1>Rush or Risk support</h1><p class="rush-lede">Need help with gameplay, progress, audio, TestFlight, or Game Center?</p>
+  <section class="rush-section"><h2>Contact OES</h2><p>Email the existing OES support contact at <a href="mailto:info@otisexecutionsystems.com?subject=Rush%20or%20Risk%20Support">info@otisexecutionsystems.com</a>. Include your device model, iOS or iPadOS version, app build, game mode and level, what happened, and steps to reproduce it. Please do not send passwords or payment details.</p></section>
+  <section class="rush-section"><h2>Quick checks</h2><div class="rush-grid">
+    <article><h3>Scores and progress</h3><p>Scores, settings, and campaign progress are kept on the device. Before reinstalling the app or changing devices, contact support if you need help preserving them.</p></article>
+    <article><h3>Game Center</h3><p>Check that Game Center is signed in on your device. Offline play keeps local results; eligible new scores and achievements can sync for the same Game Center player when service is available. Live competition is pending configuration and device testing.</p></article>
+    <article><h3>Audio and controls</h3><p>Check the in-game audio setting and device volume. In landscape, tap or drag to move the catcher. If a control or sound fails, include the level and build in your message.</p></article>
+  </div></section>
+  <p><a href="{{ url_for('rush_or_risk_privacy') }}">Read the Rush or Risk privacy policy</a></p>
+</div></div>
+{% endblock %}

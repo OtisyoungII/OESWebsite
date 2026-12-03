@@ -38,10 +38,10 @@ export const oesContent = Object.freeze({
       note: "On Android? You can join Sportfolio testing through the web app while native mobile support continues to expand."
     },
     {
-      id: "rush-and-risk", name: "Rush & Risk", category: "Arcade Game", status: "In development",
-      description: "Catch falling records in a Detroit-inspired arcade game for iPhone and iPad. Wind gusts change their path and birds can swoop in and steal them.",
-      features: ["Touch and drag controls", "Landscape play", "Progressively tougher levels"],
-      actions: [{ label: "Explore Rush & Risk", href: "/products/rush-and-risk" }]
+      id: "rush-and-risk", name: "Rush or Risk", category: "Arcade Game", status: "TestFlight beta · Release pending",
+      description: "Catch falling records through a 20-level campaign, then unlock Endless Mode. Shield and Slow Motion power-ups help against wind, birds, and earthquakes.",
+      features: ["20-level campaign and Endless Mode", "Shield and Slow Motion power-ups", "Wind, bird and earthquake hazards", "Seven achievements and planned Game Center competition"],
+      actions: [{ label: "Explore Rush or Risk", href: "/rush-or-risk" }]
     },
     {
       id: "drinkswithfriendz", name: "Drinks With Friendz", category: "Client application developed by OES", status: "Available on the App Store",
