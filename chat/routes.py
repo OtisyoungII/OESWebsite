@@ -3,7 +3,7 @@ import json
 import re
 from flask import Blueprint, Response, current_app, jsonify, request
 from werkzeug.exceptions import BadRequest, RequestEntityTooLarge
-from .service import ChatService, SAFE_ERROR
+from .service import ChatService, public_chat_error
 from .observations import (validate_context, ObservationState, InitiationRestraint,
                            decide_initiation, infer, log_observations)
 from .initiative import authorize_intent
@@ -27,7 +27,7 @@ def same_origin_request():
 
 
 def unavailable(status=503):
-    response = jsonify(message=SAFE_ERROR)
+    response = jsonify(public_chat_error())
     response.status_code = status
     response.headers['Retry-After'] = '60' if status == 429 else '5'
     return response
@@ -154,7 +154,7 @@ def chat():
     except Exception:
         release()
         telemetry('safe_error', outcome='failure', reason='provider_unavailable')
-        return jsonify(message=SAFE_ERROR), 503
+        return jsonify(public_chat_error()), 503
 
     # Capture configuration before streaming; no request content enters debug logs.
     debug_logger = current_app.logger if current_app.debug else None

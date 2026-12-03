@@ -187,10 +187,10 @@ class ChatTests(unittest.TestCase):
         response = self.post({'message': 'hello'})
         body = response.get_data(as_text=True)
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(len(response.data), 168)
         self.assertEqual(body.count('event: start'), 1)
         self.assertEqual(body.count('event: error'), 1)
-        self.assertIn(SAFE_ERROR, body)
+        payload = body.split('event: error\ndata: ', 1)[1].strip()
+        self.assertEqual(json.loads(payload), {'message': SAFE_ERROR, 'code': 'generation_failed'})
         self.assertNotIn('private provider detail', body)
 
     def test_factory_error(self):
@@ -198,7 +198,7 @@ class ChatTests(unittest.TestCase):
         self.app.extensions['chat_provider_factory']=fail
         response=self.post({'message':'hello'})
         self.assertEqual(response.status_code,503)
-        self.assertEqual(response.json,{'message':SAFE_ERROR})
+        self.assertEqual(response.json,{'message': SAFE_ERROR, 'code': 'generation_failed'})
 
     def test_serious_policy(self):
         body = self.post({'message':'Explain authentication and SOC 2'}).get_data(as_text=True)
