@@ -20,7 +20,7 @@ chase.actions = [
   { label: "Join ChaseInGreen Discord", href: "https://discord.gg/YjKFkdnj3" },
   { label: "ChaseInGreen Privacy Policy", href: "/privacy" },
 ];
-chase.note = "Trading involves risk. ChaseInGreen supports research and planning; it does not guarantee outcomes.";
+chase.note = "Start on Free ($0). Apple has scheduled new U.S. Gold prices of $14.99/month and $149.99/year for December 5, 2026. At those prices, yearly saves $29.89 compared with 12 monthly payments. Check the App Store for the price currently available in your storefront. Gold renews automatically unless canceled in your Apple Account subscription settings. Trading involves risk. ChaseINGreen supports research and planning; it does not guarantee outcomes.";
 
 const sportfolio = baseProducts.find((product) => product.id === "sportfolio");
 sportfolio.actions = [
