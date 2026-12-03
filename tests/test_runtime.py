@@ -68,7 +68,7 @@ class RuntimeTests(unittest.TestCase):
         self.app.config['OES_AI_API_KEY'] = ''
         r = self.chat()
         self.assertEqual(r.status_code, 503)
-        self.assertEqual(r.json, {'message': SAFE_ERROR})
+        self.assertEqual(r.json, {'message': SAFE_ERROR, 'code': 'generation_failed'})
         self.assertEqual(self.app.extensions['chat_admission'].active, 0)
 
     def test_browser_overrides_rejected(self):

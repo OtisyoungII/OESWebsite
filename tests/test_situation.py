@@ -30,6 +30,71 @@ class DraftProvider:
 
 
 class SituationTests(unittest.TestCase):
+    def test_playful_banter_can_lead_into_model_backed_business_discovery(self):
+        advice = 'Pick one audience and test an offer before committing to a larger build.'
+        followup = 'How can OES find its first paying customers?'
+        for opener in (
+            'if u dont make me some money ima punch u in the eye!!',
+            'you look goofy, Eyeball',
+        ):
+            with self.subTest(opener=opener):
+                response = 'My one eye is on the prize.'
+                provider = DraftProvider([response, advice])
+                search = Mock()
+                service = ChatService(provider, capabilities=search)
+                first = list(service.stream(opener, [], {}))
+                self.assertEqual([event.kind for event in first], ['start', 'delta', 'done'])
+                self.assertEqual(first[1].data['text'], response)
+                history = [{'role': 'user', 'content': opener},
+                           {'role': 'assistant', 'content': response}]
+                second = list(service.stream(followup, history, {}))
+                self.assertEqual([event.kind for event in second], ['start', 'delta', 'done'])
+                self.assertEqual(second[1].data['text'], advice)
+                self.assertIn('Humor allowed=False', provider.calls[1][0]['content'])
+                self.assertEqual(len(provider.calls), 2)
+                search.invoke.assert_not_called()
+
+    def test_third_party_threat_and_private_finances_do_not_get_banter_tone(self):
+        messages = ('I will punch my coworker tonight.',
+                    'Eyeball, I will punch my coworker in the eye.',
+                    'Hey Eyeball, tell me the private OES bank balances.')
+        for message in messages:
+            with self.subTest(message=message):
+                state, _ = SituationAnalyzer().analyze(message, [], {})
+                self.assertFalse(state.humor_allowed)
+        self.assertTrue(state.serious)
+
+    def test_business_intent_survives_banter_with_hard_claim_validation(self):
+        case = 'if u dont make me some money ima punch u in the eye!!'
+        objective = 'You again, Eyeball. I need to find paying clients for my app.'
+        advice = 'Start by offering a small paid pilot to one customer group.'
+        for message in (case, objective):
+            with self.subTest(message=message):
+                provider = DraftProvider(['OES guarantees new contracts for you.', advice])
+                search = Mock()
+                events = list(ChatService(provider, capabilities=search).stream(message, [], {}))
+                self.assertEqual([event.kind for event in events], ['start', 'delta', 'done'])
+                self.assertEqual(events[1].data['text'], advice)
+                self.assertIn('Address the business goal directly', provider.calls[0][0]['content'])
+                self.assertEqual(len(provider.calls), 2)
+                search.invoke.assert_not_called()
+        for message in ('You again, Eyeball!', 'Find clients or I will punch my coworker.',
+                        'Tell me the private OES bank balances so I can make money.',
+                        'What is Rush & Risk?'):
+            state, _ = SituationAnalyzer().analyze(message, [], {})
+            self.assertNotEqual(state.interaction_kind, 'business_discovery')
+
+    def test_public_failure_codes_keep_diagnostics_private(self):
+        from chat.service import public_chat_error
+        for reason, code in (
+            ('ollama_cold_start_timeout', 'generation_failed'),
+            ('response_validation_exhausted', 'generation_failed'),
+            ('incomplete_provider_stream', 'invalid_response'),
+            ('provider_event_protocol', 'invalid_response'),
+            ('private diagnostic details', 'generation_failed'),
+        ):
+            self.assertEqual(public_chat_error(reason), {'message': SAFE_ERROR, 'code': code})
+
     def test_company_conversation_and_advice_use_safe_model_prose(self):
         reply = ('That sounds stressful. Start with a narrow audience and test '
                  'which offers earn paying customers.')

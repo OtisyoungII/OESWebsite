@@ -26,6 +26,15 @@ from .localization import DEFAULT_LOCALE, deterministic_response, response_langu
 from .clarification import ClarificationAnalyzer
 
 SAFE_ERROR = "Eyeball is temporarily unavailable. Please try again shortly."
+INVALID_RESPONSE_REASONS = frozenset({
+    'provider_event_protocol', 'incomplete_provider_stream', 'ollama_protocol_malformed_event',
+    'incomplete_ollama_stream', 'response_output_limit', 'output_limit', 'grounded_rendering',
+})
+
+
+def public_chat_error(reason=None):
+    code = 'invalid_response' if reason in INVALID_RESPONSE_REASONS else 'generation_failed'
+    return {'message': SAFE_ERROR, 'code': code}
 LOG = logging.getLogger('oes.chat')
 
 
@@ -93,7 +102,7 @@ class ChatService:
                 self.telemetry('safe_error', request_id=request_id,
                                outcome='failure', reason='invalid_request')
                 yield ChatEvent('start', {'request_id': request_id})
-                yield ChatEvent('error', {'message': SAFE_ERROR})
+                yield ChatEvent('error', public_chat_error())
                 return
             message, clarification_reason = selected
             self.telemetry('eyeball_clarification_selected', request_id=request_id,
@@ -483,7 +492,8 @@ class ChatService:
 
         except Exception as error:
             # Never serialize provider exceptions, URLs, prompts or machine paths.
-            category = getattr(error, 'category', 'provider_event_protocol')
+            internal_reason = getattr(error, 'category', None)
+            category = internal_reason or 'provider_event_protocol'
             if str(error) == 'Mandatory prompt exceeds context budget':
                 category = 'context_budget'
             LOG.warning('chat request failed request_id=%s attempt=%s category=%s',
@@ -499,7 +509,7 @@ class ChatService:
                 'transport_rpc_timeout', 'cancellation', 'input_message_bounds'} else 'provider_event_protocol'
             self.telemetry('safe_error', request_id=request_id, attempt=active_attempt,
                            outcome='failure', reason=safe_reason)
-            yield ChatEvent("error", {"message": SAFE_ERROR})
+            yield ChatEvent("error", public_chat_error(safe_reason if internal_reason else None))
 
         finally:
             if stream is not None and hasattr(stream, "close"):

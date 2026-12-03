@@ -202,14 +202,6 @@ export function initializeEyeballChat() {
         transcript.append(message);
         transcript.scrollTop = transcript.scrollHeight;
     }
-    function failureKey(error, timedOut) {
-        if (timedOut) return 'timeoutError';
-        const responseFailures = new Set([
-            'request failed', 'generation failed', 'invalid response',
-            'oversized event', 'invalid event', 'interrupted stream', 'empty response'
-        ]);
-        return responseFailures.has(error?.message) ? 'responseError' : 'connectionError';
-    }
     function cancelResponse() {
         if (!activeRequest) return;
         activeRequest.abort();
@@ -280,6 +272,7 @@ export function initializeEyeballChat() {
         let clarificationShown = false;
         let historyDisposition = 'include';
         let timedOut = false;
+        let showFailure = 'connectionError';
         // Two bounded provider/validation attempts plus transport allowance.
         const requestTimer = setTimeout(() => { timedOut = true; controller.abort(); }, 330000);
         try {
@@ -295,14 +288,17 @@ export function initializeEyeballChat() {
             pendingClarification = null;
             if (controller.signal.aborted || activeRequest !== controller) return;
             if (!response.ok || !response.body || !response.headers.get('Content-Type')?.includes('text/event-stream')) {
-                throw new Error('request failed');
+                showFailure = response.ok ? 'responseError' : 'generationError';
+                throw new Error();
             }
             reader = response.body.getReader();
             const decoder = new TextDecoder();
             let buffer = '';
             while (!complete) {
+                showFailure = 'connectionError';
                 const { value, done } = await reader.read();
                 if (controller.signal.aborted || activeRequest !== controller) return;
+                showFailure = 'responseError';
                 buffer += decoder.decode(value, { stream: !done });
                 if (buffer.length > 65536) throw new Error('oversized event');
                 let boundary;
@@ -312,7 +308,11 @@ export function initializeEyeballChat() {
                     const lines = frame.split('\n');
                     const kind = lines.find(line => line.startsWith('event: '))?.slice(7);
                     const data = JSON.parse(lines.filter(line => line.startsWith('data: ')).map(line => line.slice(6)).join('\n'));
-                    if (kind === 'error') throw new Error('generation failed');
+                    if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('invalid event');
+                    if (kind === 'error') {
+                        showFailure = data.code === 'invalid_response' ? 'responseError' : 'generationError';
+                        throw new Error();
+                    }
                     if (kind === 'delta') {
                         if (typeof data.text !== 'string' || answer.length + data.text.length > 16000) throw new Error('invalid response');
                         if (!answer && data.text) showActivity('answering');
@@ -346,17 +346,18 @@ export function initializeEyeballChat() {
                         break;
                     } else if (kind !== 'start') throw new Error('invalid event');
                 }
-                if (done && !complete) throw new Error('interrupted stream');
+                if (done && !complete) throw new Error('incomplete response');
             }
             if (!answer.trim() && !clarificationShown) throw new Error('empty response');
             if (historyDisposition === 'include') {
                 history.push({ role: 'user', content: text }, { role: 'assistant', content: answer.slice(0, 4000) });
                 while (history.length > 10 || history.reduce((sum, item) => sum + item.content.length, 0) > 12000) history.splice(0, 2);
             }
-        } catch (error) {
+        } catch {
+            complete = false;
             if (activeRequest === controller && (!controller.signal.aborted || timedOut)) {
                 removeActivity();
-                appendFailure(failureKey(error, timedOut), text);
+                appendFailure(timedOut ? 'timeoutError' : showFailure, text);
             }
         } finally {
             clearTimeout(requestTimer);

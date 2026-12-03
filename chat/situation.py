@@ -48,6 +48,14 @@ BUSINESS_CONVERSATION = (
         r"^\s*(?:if|suppose|imagine)\b[^?!.]{1,200},\s*"
         r"(?:how (?:could|should|would)|what (?:could|should|would))\b", re.I)),
 )
+BUSINESS_OBJECTIVE = re.compile(
+    r"\b(?:make (?:me )?(?:some )?money|earn (?:more )?revenue|"
+    r"(?:find|reach|attract|get|land) (?:my |our |the )?(?:first )?(?:paying )?(?:customers?|clients?)|"
+    r"(?:launch|sell|market|promote) (?:my|our|a|the) (?:\w+ ){0,3}(?:app|product|service|business))\b", re.I)
+THREAT_LANGUAGE = re.compile(r'\b(?:punch|hit|hurt|kill|shoot|stab|attack|beat)\b', re.I)
+AVATAR_EXAGGERATION = re.compile(
+    rf"^if (?:you|u) don['’]?t {BUSINESS_OBJECTIVE.pattern}(?:,|\s)\s*"
+    r"(?:ima|imma|i['’]m (?:gonna|going to)|i['’]ll)\s+punch (?:you|u) in the eye[!.]*$", re.I)
 BUSINESS_DISCUSSION_TERMS = re.compile(r'\b(?:revenue|financial|customers?)\b', re.I)
 EMBEDDED_FACT_REQUEST = re.compile(
     r'\b(?:private|internal|undisclosed|unannounced)\b'
@@ -169,6 +177,7 @@ class SituationAnalyzer:
                                or BUSINESS_SENSITIVE.search(message))
         discussion = business_conversation_kind(message, context)
         serious = (current_serious or inherited_serious) and not discussion
+        threat_language = bool(THREAT_LANGUAGE.search(message))
         recent_playful = any(HARMLESS_TEASING.search(text) or CHARACTER_BANTER.search(text)
                              for text in user_messages[-3:])
         continuity = Continuity(
@@ -184,7 +193,14 @@ class SituationAnalyzer:
         elif IDENTITY.search(message):
             state = SituationState('identity_question', False, 'direct', False, False,
                                    'truthful_identity', 'concise', True, 'explain_identity', 'high')
-        elif len(message) <= 160 and (HARMLESS_TEASING.search(message) or
+        elif (len(message) <= 240 and BUSINESS_OBJECTIVE.search(message)
+              and not (OES_FACTS.search(message) or EXTERNAL_ENTITY_IDENTITY.search(message)
+                       or CURRENT_PUBLIC_INFORMATION.search(message) or LOCATION_REQUIRED.search(message)
+                       or EMBEDDED_FACT_REQUEST.search(message))
+              and (not threat_language or AVATAR_EXAGGERATION.fullmatch(message.strip()))):
+            state = SituationState('business_discovery', False, 'thoughtful', True, False,
+                                   'truthful_no_new_oes_facts', 'concise', False, 'answer', 'medium')
+        elif not threat_language and len(message) <= 160 and (HARMLESS_TEASING.search(message) or
                                       (recent_playful and PLAYFUL_FOLLOWUP.fullmatch(message.strip()))):
             state = SituationState('teasing', False, 'playful', True, False,
                                    'character_no_new_facts', 'one_short_sentence', False, 'playful_reply',
@@ -214,11 +230,11 @@ class SituationAnalyzer:
         elif UNKNOWN_VISITOR_REASON.search(message):
             state = SituationState('unknown_visitor_reason', False, 'neutral', False, False,
                                    'no_assumptions', 'one_short_sentence', False, 'clarify', 'high')
-        elif len(message) <= 240 and CHARACTER_BANTER.search(message):
+        elif not threat_language and len(message) <= 240 and CHARACTER_BANTER.search(message):
             state = SituationState('character_banter', False, 'playful', True, False,
                                    'character_no_new_facts', 'two_short_sentences', False,
                                    'character_reply', 'medium')
-        elif len(message) <= 240 and recent_playful:
+        elif not threat_language and len(message) <= 240 and recent_playful:
             state = SituationState('character_followup', False, 'playful', True, False,
                                    'character_no_new_facts', 'two_short_sentences', False,
                                    'character_reply', 'medium')
@@ -255,6 +271,11 @@ def response_contract(state, continuity):
                      'Treat user premises as unverified and keep hypothetical scenarios conditional. '
                      'Do not infer or confirm OES finances, profitability, customer counts, '
                      'unannounced products, partnerships or internal operations.')
+    elif state.interaction_kind == 'business_discovery':
+        contract += ('\nAddress the business goal directly. Give one practical next step or ask '
+                     'one specific question when the offer or audience is unclear. Brief humor '
+                     'is optional. No promises of earnings, trading advice, or claims about OES '
+                     'services, integrations, contracts, or partnerships.')
     elif state.response_action == 'playful_reply':
         contract += '\n' + TEASING_STYLE
         contract += ('\nDo not reuse recent assistant phrases, openings, or joke structures '

@@ -14,7 +14,7 @@ export const EYEBALL_LOCALES = Object.freeze({
             ready: 'Ready', responding: 'Eyeball is responding…', thinking: 'Thinking', answering: 'Answering', stillWorking: 'Still working', stopped: 'Response stopped.',
             interrupted: 'Response interrupted. You can try again.', stop: 'Stop', send: 'Send',
             you: 'YOU', eyeball: 'EYEBALL', safeError: 'Eyeball is temporarily unavailable. Please try again shortly.',
-            connectionError: 'The connection to Eyeball was interrupted. Try again.', responseError: 'Eyeball could not complete that response. Try again.', timeoutError: 'Eyeball took too long to respond. Try again.', retry: 'Retry message',
+            connectionError: 'The connection to Eyeball was interrupted. Try again.', generationError: 'Eyeball could not generate a reply. Try again.', responseError: 'Eyeball returned an incomplete or invalid reply. Try again.', timeoutError: 'Eyeball took too long to respond. Try again.', retry: 'Retry message',
             invitation: 'Questions about this product? Ask Eyeball.', invitationLabel: 'Optional Eyeball invitation',
             dismissInvitation: 'Dismiss Eyeball invitation for this page visit',
             clarificationLabel: 'Eyeball clarification choices', clarificationSomethingElse: 'Something else'
@@ -31,7 +31,7 @@ export const EYEBALL_LOCALES = Object.freeze({
             ready: 'Listo', responding: 'Eyeball está respondiendo…', thinking: 'Pensando', answering: 'Respondiendo', stillWorking: 'Sigue trabajando', stopped: 'Respuesta detenida.',
             interrupted: 'La respuesta se interrumpió. Puedes intentarlo de nuevo.', stop: 'Detener', send: 'Enviar',
             you: 'TÚ', eyeball: 'EYEBALL', safeError: 'Eyeball no está disponible temporalmente. Inténtalo de nuevo en breve.',
-            connectionError: 'La conexión con Eyeball se interrumpió. Inténtalo de nuevo.', responseError: 'Eyeball no pudo completar esa respuesta. Inténtalo de nuevo.', timeoutError: 'Eyeball tardó demasiado en responder. Inténtalo de nuevo.', retry: 'Reintentar mensaje',
+            connectionError: 'La conexión con Eyeball se interrumpió. Inténtalo de nuevo.', generationError: 'Eyeball no pudo generar una respuesta. Inténtalo de nuevo.', responseError: 'Eyeball devolvió una respuesta incompleta o no válida. Inténtalo de nuevo.', timeoutError: 'Eyeball tardó demasiado en responder. Inténtalo de nuevo.', retry: 'Reintentar mensaje',
             invitation: '¿Tienes preguntas sobre este producto? Pregúntale a Eyeball.', invitationLabel: 'Invitación opcional de Eyeball',
             dismissInvitation: 'Descartar la invitación de Eyeball durante esta visita',
             clarificationLabel: 'Opciones de aclaración de Eyeball', clarificationSomethingElse: 'Otra cosa'
@@ -48,7 +48,7 @@ export const EYEBALL_LOCALES = Object.freeze({
             ready: 'Prêt', responding: 'Eyeball répond…', thinking: 'Réflexion', answering: 'Réponse en cours', stillWorking: 'Toujours en cours', stopped: 'Réponse arrêtée.',
             interrupted: 'La réponse a été interrompue. Vous pouvez réessayer.', stop: 'Arrêter', send: 'Envoyer',
             you: 'VOUS', eyeball: 'EYEBALL', safeError: 'Eyeball est temporairement indisponible. Veuillez réessayer bientôt.',
-            connectionError: 'La connexion à Eyeball a été interrompue. Réessayez.', responseError: 'Eyeball n’a pas pu terminer cette réponse. Réessayez.', timeoutError: 'Eyeball a mis trop de temps à répondre. Réessayez.', retry: 'Réessayer le message',
+            connectionError: 'La connexion à Eyeball a été interrompue. Réessayez.', generationError: 'Eyeball n’a pas pu générer de réponse. Réessayez.', responseError: 'Eyeball a renvoyé une réponse incomplète ou invalide. Réessayez.', timeoutError: 'Eyeball a mis trop de temps à répondre. Réessayez.', retry: 'Réessayer le message',
             invitation: 'Des questions sur ce produit ? Demandez à Eyeball.', invitationLabel: 'Invitation facultative d’Eyeball',
             dismissInvitation: 'Ignorer l’invitation d’Eyeball pour cette visite',
             clarificationLabel: 'Choix de clarification d’Eyeball', clarificationSomethingElse: 'Autre chose'
@@ -65,7 +65,7 @@ export const EYEBALL_LOCALES = Object.freeze({
             ready: 'جاهز', responding: 'Eyeball يرد…', thinking: 'يفكر', answering: 'يجيب', stillWorking: 'لا يزال يعمل', stopped: 'تم إيقاف الرد.',
             interrupted: 'انقطع الرد. يمكنك المحاولة مرة أخرى.', stop: 'إيقاف', send: 'إرسال',
             you: 'أنت', eyeball: 'EYEBALL', safeError: 'Eyeball غير متاح مؤقتًا. حاول مرة أخرى بعد قليل.',
-            connectionError: 'انقطع الاتصال بـ Eyeball. حاول مرة أخرى.', responseError: 'لم يتمكن Eyeball من إكمال الرد. حاول مرة أخرى.', timeoutError: 'استغرق Eyeball وقتًا طويلًا للرد. حاول مرة أخرى.', retry: 'إعادة محاولة الرسالة',
+            connectionError: 'انقطع الاتصال بـ Eyeball. حاول مرة أخرى.', generationError: 'لم يتمكن Eyeball من إنشاء رد. حاول مرة أخرى.', responseError: 'أرسل Eyeball ردًا غير مكتمل أو غير صالح. حاول مرة أخرى.', timeoutError: 'استغرق Eyeball وقتًا طويلًا للرد. حاول مرة أخرى.', retry: 'إعادة محاولة الرسالة',
             invitation: 'لديك أسئلة عن هذا المنتج؟ اسأل Eyeball.', invitationLabel: 'دعوة اختيارية من Eyeball',
             dismissInvitation: 'تجاهل دعوة Eyeball لهذه الزيارة',
             clarificationLabel: 'خيارات توضيح Eyeball', clarificationSomethingElse: 'شيء آخر'
@@ -82,7 +82,7 @@ export const EYEBALL_LOCALES = Object.freeze({
             ready: '就绪', responding: 'Eyeball 正在回复…', thinking: '思考中', answering: '回答中', stillWorking: '仍在处理', stopped: '回复已停止。',
             interrupted: '回复已中断。你可以重试。', stop: '停止', send: '发送',
             you: '你', eyeball: 'EYEBALL', safeError: 'Eyeball 暂时不可用。请稍后重试。',
-            connectionError: '与 Eyeball 的连接已中断。请重试。', responseError: 'Eyeball 无法完成该回复。请重试。', timeoutError: 'Eyeball 响应时间过长。请重试。', retry: '重试消息',
+            connectionError: '与 Eyeball 的连接已中断。请重试。', generationError: 'Eyeball 无法生成回复。请重试。', responseError: 'Eyeball 返回的回复不完整或无效。请重试。', timeoutError: 'Eyeball 响应时间过长。请重试。', retry: '重试消息',
             invitation: '对这个产品有疑问？询问 Eyeball。', invitationLabel: '可选的 Eyeball 邀请',
             dismissInvitation: '在本次访问中关闭 Eyeball 邀请',
             clarificationLabel: 'Eyeball 澄清选项', clarificationSomethingElse: '其他意思'
