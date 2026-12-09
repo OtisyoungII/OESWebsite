@@ -11,6 +11,8 @@
 @media(min-width:761px){.inception-film__topline{top:.7rem}}
 @media(max-width:760px){.inception-film__prelude{font-size:.74rem}}
 .inception-film__rail,.inception-showcase__tabs{scrollbar-width:none}
+.inception-film__badge{width:min(240px,46vw);height:auto;max-width:none;max-height:none;object-fit:contain;padding:20px;background:#fff;filter:none}
+.identity-bay__mark img.inception-identity-badge{display:block;width:min(240px,60vw);height:auto;object-fit:contain;padding:20px;margin:1.5rem auto 0;background:#fff;filter:none}
 .inception-film__rail::-webkit-scrollbar,.inception-showcase__tabs::-webkit-scrollbar{display:none}
 
 .inception-showcase__art img.is-active[data-showcase-art="chaseingreen"]{animation:showcase-metal 1s cubic-bezier(.14,.8,.2,1) both}

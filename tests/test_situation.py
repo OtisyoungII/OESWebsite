@@ -30,7 +30,7 @@ class DraftProvider:
 
 
 class SituationTests(unittest.TestCase):
-    def test_playful_banter_can_lead_into_model_backed_business_discovery(self):
+    def test_playful_banter_can_lead_into_server_owned_company_guidance(self):
         advice = 'Pick one audience and test an offer before committing to a larger build.'
         followup = 'How can OES find its first paying customers?'
         for opener in (
@@ -49,9 +49,8 @@ class SituationTests(unittest.TestCase):
                            {'role': 'assistant', 'content': response}]
                 second = list(service.stream(followup, history, {}))
                 self.assertEqual([event.kind for event in second], ['start', 'delta', 'done'])
-                self.assertEqual(second[1].data['text'], advice)
-                self.assertIn('Humor allowed=False', provider.calls[1][0]['content'])
-                self.assertEqual(len(provider.calls), 2)
+                self.assertIn("can't verify OES's internal circumstances", second[1].data['text'])
+                self.assertEqual(len(provider.calls), 1)
                 search.invoke.assert_not_called()
 
     def test_third_party_threat_and_private_finances_do_not_get_banter_tone(self):
@@ -95,7 +94,7 @@ class SituationTests(unittest.TestCase):
         ):
             self.assertEqual(public_chat_error(reason), {'message': SAFE_ERROR, 'code': code})
 
-    def test_company_conversation_and_advice_use_safe_model_prose(self):
+    def test_company_conversation_and_advice_use_server_boundary(self):
         reply = ('That sounds stressful. Start with a narrow audience and test '
                  'which offers earn paying customers.')
         for message in (
@@ -111,8 +110,12 @@ class SituationTests(unittest.TestCase):
                 provider = DraftProvider([reply])
                 events = list(ChatService(provider).stream(message, [], {}))
                 self.assertEqual([event.kind for event in events], ['start', 'delta', 'done'])
-                self.assertEqual(events[1].data['text'], reply)
-                self.assertEqual(len(provider.calls), 1)
+                if 'oes' in message.lower():
+                    self.assertIn("can't verify OES's internal circumstances", events[1].data['text'])
+                    self.assertEqual(len(provider.calls), 0)
+                else:
+                    self.assertEqual(events[1].data['text'], reply)
+                    self.assertEqual(len(provider.calls), 1)
 
     def test_company_financial_facts_and_disclosure_stay_grounded(self):
         for message in (
@@ -136,7 +139,8 @@ class SituationTests(unittest.TestCase):
         provider = DraftProvider([claim, claim])
         events = list(ChatService(provider).stream('How can OES market its products?', [], {}))
         self.assertNotIn(claim, str(events))
-        self.assertEqual(events[-1].kind, 'error')
+        self.assertEqual(events[-1].kind, 'done')
+        self.assertEqual(len(provider.calls), 0)
 
     def test_product_overview_uses_approved_copy_without_model(self):
         for message, required, forbidden in (

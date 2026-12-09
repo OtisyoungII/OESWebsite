@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% from "chaseingreen_links.html" import app_store, support %}
+{% block title %}ChaseInGreen Onboarding Center | OES{% endblock %}
+{% block description %}Start using ChaseInGreen and find its App Store, setup, support and privacy resources.{% endblock %}
+{% block og_title %}ChaseInGreen Onboarding Center | OES{% endblock %}
+{% block og_description %}The ChaseInGreen setup path and help resources in one place.{% endblock %}
+{% block page_styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/product-guide.css') }}">{% endblock %}
+{% block content %}
+<div class="product-guide" data-marketing-page="onboarding">
+  <p class="guide-label"><a href="{{ url_for('chaseingreen_overview') }}">ChaseInGreen</a></p>
+  <h1>Onboarding center</h1>
+  <p class="guide-lede">Get the released app, learn its first research workflow, and find the right support.</p>
+  <div class="guide-actions">{{ app_store() }}<a href="{{ url_for('chaseingreen_getting_started') }}">Getting started</a>{{ support() }}</div>
+  <section aria-labelledby="onboarding-help"><h2 id="onboarding-help">Your first steps</h2><div class="guide-grid">
+    <article><h3>Install</h3><p>Open the public App Store listing on iPhone or iPad. Android is not available.</p></article>
+    <article><h3>Explore Free</h3><p>Start with market context and planning tools, then decide whether Gold fits your needs.</p></article>
+    <article><h3>Get help</h3><p>Use the setup guide or contact support. Never send passwords, account numbers or broker credentials.</p></article>
+  </div></section>
+  <p><a href="{{ url_for('privacy') }}">ChaseInGreen privacy policy</a></p>
+</div>
+{% endblock %}

@@ -267,7 +267,8 @@ class ChatTests(unittest.TestCase):
             ChatEvent('delta', {'text': 'OES could design it around scoring, teams, and schedules.'}),
             ChatEvent('done', {})])
         body = self.post({'message': 'Could OES build a baseball scoring platform?'}).get_data(as_text=True)
-        self.assertIn('could design', body)
+        self.assertIn("can't confirm what OES would build", body)
+        self.assertNotIn('OES could design it around scoring', body)
         instruction = self.provider.calls[0][0]['content'] if self.provider.calls else ''
         # Fake stream replacement does not record; classification is covered directly.
         self.assertNotIn('not in the approved public OES facts', body)
@@ -419,7 +420,7 @@ class ChatTests(unittest.TestCase):
         client=app.test_client()
         for path in ['/', '/privacy']:
             self.assertEqual(client.get(path).status_code,200)
-        for path, location in [('/chaseingreen','/#products'),('/lottovate','/#products'),('/contact','/#contact')]:
+        for path, location in [('/chaseingreen','/products/chaseingreen'),('/lottovate','/#products'),('/contact','/#contact')]:
             self.assertEqual(client.get(path).location,location)
 
     def test_eyeball_locale_control_preserves_accessibility_contract(self):

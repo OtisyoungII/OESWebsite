@@ -155,10 +155,13 @@ SERIOUS_TERMS = re.compile(
 
 PUBLIC_FACTS = {
     'company_overview': 'Otis Execution Systems LLC is a Detroit company developing intelligent software, trading technology, predictive products and digital platforms.',
-    'inception': 'OES joined NVIDIA Inception. Membership does not mean endorsement, investment or certification. See /technology.',
-    'technology_roadmap': 'NVIDIA GPUs and Nemotron are under evaluation; AWS migration is in progress; quantum computing is research, not production. See /technology.',
+    'inception': 'OES has joined NVIDIA Inception, a program supporting technology startups. We are excited to build what comes next. Membership does not mean NVIDIA endorsement, investment, certification, or a product partnership. See /technology.',
+    'nvidia_computing': 'NVIDIA accelerated computing uses GPUs to process many operations in parallel, including AI workloads. OES is exploring NVIDIA technology as it expands its engineering capabilities; this is not a claim of a deployed NVIDIA-powered production system.',
+    'jensen_huang': 'Jensen Huang co-founded NVIDIA in 1993 and helped shape its work in GPU computing and AI.',
+    'eyeball_origin': 'Eyeball is OES’s public AI guide. Its early development used NVIDIA GPU-powered hardware. Eyeball is built and operated by OES, not NVIDIA.',
+    'technology_roadmap': 'OES is transitioning its infrastructure to AWS. NVIDIA GPU technology and Nemotron are under evaluation; quantum computing is research. These are development directions, not claims of deployed capabilities. See /technology.',
     'navigation': 'Visit /products, /technology, /business-solutions, /#about, /#contact, or /#eyeball.',
-    'services': 'OES builds AI, mobile/web apps, APIs, data systems, SaaS, automation and sports/trading technology; it also offers product consulting and digital-skills training.',
+    'services': 'OES develops intelligent applications, immersive websites, interactive product experiences, APIs, data systems, and advanced software solutions. Visit /business-solutions or contact info@otisexecutionsystems.com.',
     'chaseingreen': PRODUCT_OVERVIEWS['chaseingreen'],
     'chaseingreen_community': 'FlareUp Profits community: https://discord.gg/YjKFkdnj3.',
     'chaseingreen_boundary': 'ChaseInGreen is not a brokerage, exchange, wallet, or financial institution.',
@@ -174,11 +177,13 @@ def public_facts_for(message):
     if re.search(rf'\b{RUSH_NAME}\b', message, re.I):
         return {'rush_and_risk': PRODUCT_OVERVIEWS['rush_and_risk'],
                 'contact': PUBLIC_FACTS['contact']}
-    if re.search(r'\b(nvidia|inception|gpu|nemotron|aws|quantum|technology|business solutions|navigate|navigation|eyeball)\b', message, re.I):
+    if re.search(r'\b(nvidia|inception|gpu|accelerated computing|jensen|huang|nemotron|aws|quantum|technology|business solutions|navigate|navigation|eyeball)\b', message, re.I):
         return {key: PUBLIC_FACTS[key] for key in
-                ('inception', 'technology_roadmap', 'navigation', 'eyeball', 'services', 'contact')}
+                ('inception', 'nvidia_computing', 'jensen_huang', 'eyeball_origin',
+                 'technology_roadmap', 'navigation', 'eyeball', 'services', 'contact')}
     return {key: value for key, value in PUBLIC_FACTS.items()
-            if key not in ('inception', 'technology_roadmap', 'navigation', 'eyeball')}
+            if key not in ('inception', 'nvidia_computing', 'jensen_huang', 'eyeball_origin',
+                           'technology_roadmap', 'navigation', 'eyeball')}
 
 
 # Serious answers use selection, never model-authored assertions. This deliberately
