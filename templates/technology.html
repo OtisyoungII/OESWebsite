@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Technology | Otis Execution Systems{% endblock %}
+{% block description %}Explore OES technology, NVIDIA Inception membership, AI development, cloud migration, and research.{% endblock %}
+{% block page_styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/era.css') }}">{% endblock %}
+{% block content %}
+<div class="era-page">
+  <header class="era-hero"><p class="era-kicker">Technology / OES</p><h1>Intelligence in motion.</h1><p>Otis Execution Systems has joined NVIDIA Inception, a global program for AI startups. We are expanding our AI capabilities, improving computational efficiency, and building more powerful digital experiences.</p><div class="era-actions"><a class="era-button" href="{{ url_for('products') }}">Explore products</a><a class="era-button era-button--quiet" href="{{ url_for('business_solutions') }}">Business inquiries</a></div></header>
+  <section class="era-grid" aria-label="Technology roadmap">
+    <article><span>01 / Membership</span><h2>NVIDIA Inception</h2><p>OES is a member of NVIDIA Inception. Membership provides access to startup resources and a path to explore NVIDIA technology. It does not indicate NVIDIA endorsement, investment, or certification.</p></article>
+    <article><span>02 / Evaluation</span><h2>Accelerated computing</h2><p>We are evaluating NVIDIA GPU-accelerated computing for suitable AI workloads. Specific production deployment and performance claims will follow verification.</p></article>
+    <article><span>03 / Product capability</span><h2>Conversational intelligence</h2><p>Eyeball helps visitors explore public OES information and products through a conversational interface. OES continues developing AI inference and related application experiences.</p></article>
+    <article><span>04 / Public capability</span><h2>OES Core</h2><p>OES Core powers Eyeball's public website experience. Its animated presence and conversational guidance demonstrate our work in interactive software. Internal architecture and unreleased capabilities stay private.</p></article>
+    <article><span>05 / Migration</span><h2>Scalable cloud architecture</h2><p>An AWS migration is in progress through a separate engineering workflow. The current live service remains in place until an authorized cutover.</p></article>
+    <article><span>06 / Evaluation</span><h2>Nemotron</h2><p>OES is evaluating NVIDIA Nemotron models for future conversational AI development. Evaluation does not mean Nemotron currently serves public responses.</p></article>
+    <article><span>07 / Research</span><h2>Quantum exploration</h2><p>Quantum computing is a future research interest. OES does not claim quantum-powered production applications.</p></article>
+  </section>
+  {% include "partials/performance_comparison.html" %}
+</div>
+{% endblock %}

@@ -46,12 +46,23 @@ def home():
 
 @app.get("/products")
 def products():
-    return render_template("products.html", rush=rush_and_risk)
+    return render_template("products.html", rush=rush_and_risk,
+                           sportfolio_web_url=app.config["SPORTFOLIO_WEB_URL"])
+
+
+@app.get("/technology")
+def technology():
+    return render_template("technology.html")
+
+
+@app.get("/business-solutions")
+def business_solutions():
+    return render_template("business_solutions.html")
 
 
 @app.get("/products/rush-and-risk")
 def rush_product():
-    return redirect(url_for('rush_or_risk'), code=301)
+    return render_template("rush_and_risk.html", rush=rush_and_risk)
 
 
 @app.get("/rush-or-risk")

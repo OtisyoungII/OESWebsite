@@ -208,60 +208,13 @@ IMPORTANT RULES:
         aria-label="Primary navigation"
         data-navigation
     >
-        <a
-            class="primary-navigation__link"
-            href="{{ url_for('home') }}#home"
-        >
-            Home
-        </a>
-
-        <a
-            class="primary-navigation__link"
-            href="{{ url_for('home') }}#products"
-        >
-            Products
-        </a>
-
-        <a class="primary-navigation__link" href="{{ url_for('rush_or_risk') }}">Rush or Risk</a>
-
-        <a
-            class="primary-navigation__link"
-            href="{{ url_for('home') }}#services"
-        >
-            Services
-        </a>
-
-        <a
-            class="primary-navigation__link"
-            href="{{ url_for('home') }}#government"
-        >
-            Government
-        </a>
-
-        <a
-            class="primary-navigation__link"
-            href="{{ url_for('home') }}#community"
-        >
-            Community
-        </a>
-
-        <a
-            class="primary-navigation__link"
-            href="{{ url_for('home') }}#research"
-        >
-            Research
-        </a>
-
-        <a
-            class="primary-navigation__link primary-navigation__link--contact"
-            href="{{ url_for('home') }}#contact"
-        >
-            Contact
-        </a>
-
-        <a class="primary-navigation__link" href="{{ url_for('privacy') }}">OES Privacy</a>
-
-        <a class="primary-navigation__link" href="{{ url_for('drinks_with_friendz_privacy') }}">Drinks With Friendz Privacy Policy</a>
+        <a class="primary-navigation__link" href="{{ url_for('home') }}#top">Home</a>
+        <a class="primary-navigation__link" href="{{ url_for('products') }}">Products</a>
+        <a class="primary-navigation__link" href="{{ url_for('technology') }}">Technology</a>
+        <a class="primary-navigation__link" href="{{ url_for('business_solutions') }}">Business Solutions</a>
+        <a class="primary-navigation__link" href="{{ url_for('home') }}#about">About OES</a>
+        <a class="primary-navigation__link primary-navigation__link--contact" href="{{ url_for('home') }}#contact">Contact</a>
+        <a class="primary-navigation__link" href="{{ url_for('home') }}#eyeball">Eyeball</a>
     </nav>
 </header>
 
@@ -303,15 +256,15 @@ IMPORTANT RULES:
             <a href="{{ url_for('rush_or_risk_support') }}">Game Support</a>
             <a href="{{ url_for('rush_or_risk_privacy') }}">Game Privacy</a>
 
-            <a href="{{ url_for('home') }}#services">
-                Services
+            <a href="{{ url_for('business_solutions') }}">
+                Business Solutions
             </a>
 
-            <a href="{{ url_for('home') }}#government">
+            <a href="{{ url_for('home') }}#public-sector">
                 Government
             </a>
 
-            <a href="{{ url_for('home') }}#community">
+            <a href="{{ url_for('home') }}#detroit">
                 Community
             </a>
 
@@ -322,6 +275,7 @@ IMPORTANT RULES:
             <a href="{{ url_for('privacy') }}">
                 Privacy Policy
             </a>
+            <a href="{{ url_for('drinks_with_friendz_privacy') }}">Drinks With Friendz Privacy</a>
             {% if openai_ads_pixel_id %}<button type="button" data-ads-consent-settings>Ad measurement settings</button>{% endif %}
         </div>
 

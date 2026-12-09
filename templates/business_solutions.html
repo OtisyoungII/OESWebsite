@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Business Solutions | Otis Execution Systems{% endblock %}
+{% block description %}Explore OES product engineering, intelligent applications, interactive websites, and immersive digital experiences.{% endblock %}
+{% block page_styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/era.css') }}">{% endblock %}
+{% block content %}
+<div class="era-page">
+  <header class="era-hero"><p class="era-kicker">Business solutions / Detroit built</p><h1>Digital products with a pulse.</h1><p>OES develops its own intelligent products and applies that product engineering experience to selected business projects. Tell us what you are building and where you need technical execution.</p><div class="era-actions"><a class="era-button" href="mailto:info@otisexecutionsystems.com?subject=Business%20inquiry%20for%20OES">Start a business inquiry</a><a class="era-button era-button--quiet" href="{{ url_for('products') }}">See OES products</a></div></header>
+  <section class="era-grid" aria-label="OES capabilities">
+    <article><span>01 / Intelligence</span><h2>Intelligent applications</h2><p>Product experiences that connect useful data, thoughtful interfaces, and conversational guidance.</p></article>
+    <article><span>02 / Web</span><h2>Interactive websites</h2><p>Responsive sites that make complex offerings easier to discover and use.</p></article>
+    <article><span>03 / Experience</span><h2>Immersive showcases</h2><p>Cinematic product presentation with original artwork, animation, and clear paths to action.</p></article>
+    <article><span>04 / Engineering</span><h2>Digital product engineering</h2><p>Mobile and web application design, implementation, integrations, and iteration.</p></article>
+  </section>
+  <section class="era-closing"><p class="era-kicker">Selected work</p><h2>Ideas into execution.</h2><p>Our products include ChaseInGreen, Lottovate, Sportfolio, Rush or Risk, and Eyeball. Drinks With Friendz is a client application developed by OES and owned by the client.</p><a class="era-button" href="mailto:info@otisexecutionsystems.com?subject=Business%20inquiry%20for%20OES">Contact OES</a></section>
+</div>
+{% endblock %}

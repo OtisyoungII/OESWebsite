@@ -1,0 +1,18 @@
+{# Render a comparison only from independently reviewed before/after measurements. #}
+<section class="era-performance" aria-labelledby="performance-title">
+  <p class="era-kicker">Engineering evidence</p>
+  <h2 id="performance-title">Measured progress, when ready.</h2>
+  {% if performance_measurements is defined and performance_measurements %}
+  <div class="era-performance__grid">
+    {% for measurement in performance_measurements %}
+    <article>
+      <h3>{{ measurement.label }}</h3>
+      <dl><div><dt>Before</dt><dd>{{ measurement.before }}</dd></div><div><dt>After</dt><dd>{{ measurement.after }}</dd></div></dl>
+      <p>{{ measurement.method }}</p>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p>We are preparing independently measured comparisons for AI inference speed, time to first response, application latency, resource efficiency, and computational throughput. Results will appear here after review.</p>
+  {% endif %}
+</section>

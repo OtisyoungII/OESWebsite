@@ -3,20 +3,16 @@
 {% block description %}Explore the products built by Otis Execution Systems in Detroit.{% endblock %}
 {% block og_title %}{{ self.title() }}{% endblock %}
 {% block og_description %}{{ self.description() }}{% endblock %}
-{% block page_styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/rush-and-risk.css') }}">{% endblock %}
+{% block page_styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/era.css') }}">{% endblock %}
 {% block content %}
-<div class="products-page">
-  <h1>OES Products</h1>
-  <div class="products-page__grid">
-    <article><h2><a href="{{ url_for('home', product='chaseingreen', _anchor='products') }}">ChaseInGreen</a></h2><p>Trading research and planning.</p></article>
-    <article><h2><a href="{{ url_for('home', product='lottovate', _anchor='products') }}">Lottovate</a></h2><p>Lottery history and analysis.</p></article>
-    <article><h2><a href="{{ url_for('home', product='sportfolio', _anchor='products') }}">Sportfolio</a></h2><p>Scoring, rosters, and player records.</p></article>
-    <article>
-      <h2><a href="{{ url_for('rush_or_risk') }}">{{ rush.NAME }}</a></h2>
-      <p class="products-page__status">{{ rush.STATUS }}</p>
-      <p>{{ rush.DESCRIPTION }}</p>
-      <a class="products-page__action" href="{{ rush.TESTFLIGHT }}">Join TestFlight Beta</a>
-    </article>
-  </div>
+<div class="era-page">
+  <header class="era-hero"><p class="era-kicker">The OES portfolio</p><h1>Find your experience.</h1><p>See what each product does, where it stands, and how to try it.</p></header>
+  <section class="era-grid" aria-label="OES products">
+    <article><span>Available / App Store</span><h2>ChaseInGreen</h2><p>Trading companion for market context, risk planning, and decision records.</p><div class="era-actions"><a class="era-button" href="https://apps.apple.com/us/app/chaseingreen/id6770096789" target="_blank" rel="noopener noreferrer">Open App Store</a><a class="era-button era-button--quiet" href="{{ url_for('home', product='chaseingreen', _anchor='products') }}">Explore experience</a></div></article>
+    <article><span>Testing / TestFlight</span><h2>Lottovate</h2><p>Lottery history and number exploration. No number or result is guaranteed.</p><div class="era-actions"><a class="era-button" href="https://testflight.apple.com/join/CD35ByXj" target="_blank" rel="noopener noreferrer">Join TestFlight</a><a class="era-button era-button--quiet" href="{{ url_for('home', product='lottovate', _anchor='products') }}">Explore experience</a></div></article>
+    <article><span>Field test / Web</span><h2>Sportfolio</h2><p>Multi-sport athlete platform, starting with a baseball field test.</p><div class="era-actions"><a class="era-button" href="{{ sportfolio_web_url }}" target="_blank" rel="noopener noreferrer">Try web field test</a><a class="era-button era-button--quiet" href="{{ url_for('home', product='sportfolio', _anchor='products') }}">Explore experience</a></div></article>
+    <article><span>Beta / TestFlight</span><h2>Rush or Risk</h2><p>{{ rush.STATUS }}</p><p>Detroit-inspired arcade for iPhone and iPad. Commercial release is pending.</p><div class="era-actions"><a class="era-button" href="{{ rush.TESTFLIGHT }}" target="_blank" rel="noopener noreferrer">Join TestFlight Beta</a><a class="era-button era-button--quiet" href="{{ url_for('rush_or_risk') }}">Product details</a></div></article>
+    <article><span>Available / This website</span><h2>Eyeball</h2><p>Conversational guide to public OES information and product discovery.</p><div class="era-actions"><a class="era-button" href="{{ url_for('home', _anchor='eyeball') }}">Meet Eyeball</a><a class="era-button era-button--quiet" href="{{ url_for('technology') }}">Technology details</a></div></article>
+  </section>
 </div>
 {% endblock %}

@@ -3,6 +3,7 @@
 {% block description %}{{ rush.DESCRIPTION }} Test the beta on TestFlight. Paid release pending.{% endblock %}
 {% block og_title %}Rush or Risk | Otis Execution Systems{% endblock %}
 {% block og_description %}{{ rush.DESCRIPTION }}{% endblock %}
+{% block og_image %}{{ url_for('static', filename='images/social/rush-and-risk-1200x630.png', _external=True) }}{% endblock %}
 {% block page_styles %}<link rel="canonical" href="{{ rush.PAGE }}"><link rel="stylesheet" href="{{ url_for('static', filename='css/rush-and-risk.css') }}">{% endblock %}
 {% block content %}
 <div class="rush-page"><div class="rush-shell">
@@ -10,8 +11,8 @@
   <section class="rush-hero" aria-labelledby="rush-title">
     <div><p class="rush-kicker">Detroit record-catching arcade</p><h1 id="rush-title">Rush <em>or</em> Risk</h1><p class="rush-lede">Catch the record. Read the hazard. Keep the mix alive.</p>
       <p>Tap or drag your catcher through a 20-level campaign. Earn Shield and Slow Motion, then react to gusts, record-stealing birds, and late-game earthquakes. Clear Level 20 to unlock Endless Mode.</p>
-      <p class="rush-status">TestFlight beta available · Paid App Store release pending approval</p>
-      <div class="rush-actions"><a class="rush-button" href="{{ rush.TESTFLIGHT }}" target="_blank" rel="noopener noreferrer" data-product-event="testflight_link_activated" data-product-target="rush-and-risk">Join the TestFlight beta</a><a class="rush-button rush-button--quiet" href="{{ url_for('rush_or_risk_support') }}">Support</a></div>
+      <p class="rush-status">{{ rush.STATUS }}</p>
+      <div class="rush-actions"><a class="rush-button" href="{{ rush.TESTFLIGHT }}" target="_blank" rel="noopener noreferrer" data-product-event="testflight_link_activated" data-product-target="rush-and-risk">Join TestFlight Beta</a><a class="rush-button rush-button--quiet" href="{{ url_for('rush_or_risk_support') }}">Support</a></div>
       <p class="rush-price">Planned US App Store price: <strong>$2.99 one time</strong>. No advertisements, subscriptions, or in-app purchases.</p>
     </div>
     <figure class="rush-hero__art"><img src="{{ url_for('static', filename='images/rush-and-risk/title-art.png') }}" alt="Original Rush or Risk title artwork showing a player at a computer" width="1201" height="1200"><figcaption>Original game title artwork. Gameplay screenshots will follow device capture.</figcaption></figure>
