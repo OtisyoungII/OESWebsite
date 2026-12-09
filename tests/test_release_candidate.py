@@ -20,7 +20,23 @@ def test_release_routes_and_destinations():
     guide = client.get('/products/chaseingreen').get_data(as_text=True)
     assert '$14.99' in guide and '$149.99' in guide
     assert 'Android is not available' in guide
-    assert 'AquaFunded' not in guide
+    assert 'AquaFunded setup' in guide
+
+
+def test_aquafunded_guide_keeps_verified_website_channel_and_screenshot_hold():
+    client = app.test_client()
+    overview = client.get('/products/chaseingreen').get_data(as_text=True)
+    onboarding = client.get('/chaseingreen/onboarding').get_data(as_text=True)
+    assert '/chaseingreen/onboarding/aquafunded' in overview
+    assert '/chaseingreen/onboarding/aquafunded' in onboarding
+    guide = client.get('/chaseingreen/onboarding/aquafunded').get_data(as_text=True)
+    assert 'https://www.aquafunded.com/?afmc=121w' in guide
+    assert 'rel="sponsored noopener"' in guide
+    assert 'OES may earn a commission' in guide
+    assert 'If assigned MatchTrader' in guide
+    assert 'does not confirm a released AquaFunded connection' in guide
+    assert '/static/images/chaseingreen/app-store-01.jpg' in guide
+    assert 'Razer_Website_References' not in guide
 
 
 def test_public_knowledge_status_and_confidentiality():

@@ -22,6 +22,8 @@ app.config.update(
 
 OFFICIAL_INCEPTION_BADGE = "images/nvidia-inception-member.png"
 SOCIAL_ORIGIN = "https://otisexecutionsystems.com"
+# Owner-verified website affiliate channel. Other channel assignments stay separate.
+AQUAFUNDED_WEBSITE = "https://www.aquafunded.com/?afmc=121w"
 
 
 @app.context_processor
@@ -135,6 +137,12 @@ def chaseingreen_getting_started():
 @app.get('/chaseingreen/onboarding')
 def chaseingreen_onboarding():
     return render_template('chaseingreen_onboarding.html',
+                           social_image=('chaseingreen', 'ChaseInGreen bull and bear emblem'))
+
+
+@app.get('/chaseingreen/onboarding/aquafunded')
+def aquafunded_onboarding():
+    return render_template('aquafunded_onboarding.html', affiliate_url=AQUAFUNDED_WEBSITE,
                            social_image=('chaseingreen', 'ChaseInGreen bull and bear emblem'))
 
 
