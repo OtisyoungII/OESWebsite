@@ -1,0 +1,26 @@
+<section class="inception-film" id="top" aria-labelledby="inception-title" data-inception-film data-film-phase="opening">
+  <div class="inception-film__world" aria-hidden="true">
+    <div class="inception-film__corridor"></div>
+    <canvas class="inception-film__canvas" data-inception-canvas></canvas>
+    <div class="inception-film__shutter inception-film__shutter--top"></div>
+    <div class="inception-film__shutter inception-film__shutter--bottom"></div>
+    <div class="inception-film__reactor">
+      <span class="inception-film__reactor-ring"></span>
+      <span class="inception-film__reactor-ring"></span>
+      <img src="{{ url_for('static', filename='images/oes-logo.svg') }}" alt="" width="220" height="220" decoding="async">
+    </div>
+  </div>
+  <div class="inception-film__content">
+    <div class="inception-film__topline"><span>OTIS EXECUTION SYSTEMS</span><span>DETROIT / 2026</span></div>
+    <p class="inception-film__prelude">OES joins NVIDIA Inception</p>
+    <h1 id="inception-title"><span class="inception-film__title-line">The future isn't</span><span class="inception-film__title-line">something we wait for.</span><em class="inception-film__title-line">We engineer it.</em></h1>
+    <div class="inception-film__declaration">
+      <span class="inception-film__signal" aria-hidden="true"></span>
+      <div><p class="inception-film__member">OES has joined <strong>NVIDIA Inception.</strong></p><p>A global program supporting innovative AI startups.</p></div>
+    </div>
+    {% if inception_badge %}<img class="inception-film__badge" src="{{ url_for('static', filename=inception_badge) }}" alt="NVIDIA Inception member badge" width="180" height="90">{% endif %}
+    <div class="inception-film__actions"><a class="inception-film__button" href="{{ url_for('technology') }}">Explore the new era <span aria-hidden="true">↗</span></a><a class="inception-film__text-link" href="#quick-directory">Find a product <span aria-hidden="true">↓</span></a></div>
+    <p class="inception-film__subline">Intelligent applications. Immersive experiences. Technology with a pulse.</p>
+  </div>
+  <div class="inception-film__rail" aria-label="Quick product access"><span>EXPLORE OES</span><a href="#quick-directory">ChaseInGreen</a><a href="#quick-directory">Lottovate</a><a href="#quick-directory">Sportfolio</a><a href="#quick-directory">Rush or Risk</a><a href="#eyeball">Eyeball</a></div>
+</section>

@@ -21,11 +21,10 @@ export const oesContent = Object.freeze({
       note: "Interested in testing advanced ChaseInGreen features? Selected testers can get early access to upcoming capabilities before release. Email info@otisexecutionsystems.com to learn more."
     },
     {
-      id: "lottovate", name: "Lottovate", category: "Lottery Analytics", status: "Active TestFlight Testing",
+      id: "lottovate", name: "Lottovate", category: "Lottery Analytics", status: "TestFlight invitation closed to new testers",
       description: "Explore Michigan Daily 3 and Daily 4 results, compare historical patterns and keep personal picks organized in one iPhone app. No number or outcome is guaranteed.",
       features: ["Michigan Daily 3 and Daily 4 prediction lanes", "Result ingestion and historical-result handling", "Personal number tracking and Easy Picks", "Wager and winnings organization", "Expansion work for additional games, including Daily 5"],
       actions: [
-        { label: "Test on TestFlight", href: "https://testflight.apple.com/join/CD35ByXj" },
         { label: "Join Lottovate Discord", href: "https://discord.gg/pf6sAYD33" }
       ]
     },

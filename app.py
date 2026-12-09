@@ -37,10 +37,14 @@ def healthz():
 
 @app.route("/")
 def home():
+    # Place only the authorized member-portal asset at this path. Text membership
+    # disclosure remains usable until the approved badge is supplied.
+    badge = "images/nvidia-inception-member.png"
     return render_template(
         "index.html",
         sportfolio_web_url=app.config["SPORTFOLIO_WEB_URL"],
         rush=rush_and_risk,
+        inception_badge=badge if os.path.isfile(os.path.join(app.static_folder, badge)) else None,
     )
 
 

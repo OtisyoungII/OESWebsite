@@ -123,9 +123,8 @@ Contact: info@otisexecutionsystems.com. Privacy: /privacy.
 Sections: /products, /technology, /business-solutions, /#about, /#contact, /#eyeball.
 ChaseInGreen: trading companion, Free and Gold, on the App Store: {CHASE_APP_STORE}
 ChaseInGreen community, FlareUp Profits: https://discord.gg/YjKFkdnj3
-Lottovate is a working iOS lottery assistant in active TestFlight testing; no
-number or outcome is guaranteed.
-Lottovate TestFlight: https://testflight.apple.com/join/CD35ByXj
+Lottovate is an iOS lottery assistant. Its TestFlight invitation is closed to
+new testers; no number or outcome is guaranteed.
 Lottovate community, Lottovate_MI Server: https://discord.gg/pf6sAYD33
 Sportfolio is an OES multi-sport platform in baseball field testing: {SPORTFOLIO_FIELD_TEST}
 Rush or Risk TestFlight beta, release pending: {rush_and_risk.TESTFLIGHT}
@@ -163,7 +162,7 @@ PUBLIC_FACTS = {
     'chaseingreen': PRODUCT_OVERVIEWS['chaseingreen'],
     'chaseingreen_community': 'FlareUp Profits community: https://discord.gg/YjKFkdnj3.',
     'chaseingreen_boundary': 'ChaseInGreen is not a brokerage, exchange, wallet, or financial institution.',
-    'lottovate': 'Lottovate is a working iOS lottery assistant in active testing: https://testflight.apple.com/join/CD35ByXj. Lottovate_MI Server community: https://discord.gg/pf6sAYD33.',
+    'lottovate': 'Lottovate is an iOS lottery assistant. Its TestFlight invitation is closed to new testers. Lottovate_MI Server community: https://discord.gg/pf6sAYD33.',
     'lottovate_boundary': 'Lottovate does not guarantee any number or outcome.',
     'sportfolio': PRODUCT_OVERVIEWS['sportfolio'],
     'eyeball': 'Eyeball guides public product discovery at /#eyeball.',

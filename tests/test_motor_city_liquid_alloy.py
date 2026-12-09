@@ -127,7 +127,6 @@ class MotorCityLiquidAlloyReleaseTests(unittest.TestCase):
             self.assertIn(product, source.lower())
         for destination in (
             "https://apps.apple.com/us/app/chaseingreen/id6770096789",
-            "https://testflight.apple.com/join/CD35ByXj",
             "https://sportfolio-api-ktd5.onrender.com/",
             "https://drinkswithfriendz.com/",
             "https://apps.apple.com/us/app/drinks-with-friendz/id6803617345",
@@ -140,6 +139,8 @@ class MotorCityLiquidAlloyReleaseTests(unittest.TestCase):
         self.assertNotIn("https://testflight.apple.com/join/mzknJ42e", source)
         self.assertIn("Available on the App Store", source)
         self.assertIn("Download on the App Store", source)
+        self.assertIn("TestFlight invitation closed to new testers", source)
+        self.assertNotIn("https://testflight.apple.com/join/CD35ByXj", source)
 
     def test_drinks_with_friendz_release_fireworks_are_bounded_and_accessible(self):
         logo = (ROOT / "templates" / "partials" / "dwf_logo_showcase.html").read_text(
