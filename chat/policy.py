@@ -128,6 +128,10 @@ def approved_rush_and_risk_answer(message):
 
 def approved_product_overview(message):
     """Only serve approved copy for a standalone product overview request."""
+    if (len(message) <= 200 and re.match(r"\s*(?:what|which|tell me about|list|show me)\b", message, re.I)
+            and re.search(r"\b(?:oes|otis execution systems)\b", message, re.I)
+            and re.search(r"\b(?:products|portfolio)\b", message, re.I)):
+        return PUBLIC_FACTS['portfolio']
     if re.fullmatch(r"\s*(?:what is|what['’]?s|tell me about)\s+(?:oes|otis execution systems)[?!.\s]*", message, re.I):
         return PUBLIC_FACTS['company_overview'] + ' Explore the portfolio at /products.'
     if re.fullmatch(

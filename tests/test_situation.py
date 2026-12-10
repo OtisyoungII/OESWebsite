@@ -519,7 +519,7 @@ class SituationTests(unittest.TestCase):
         provider = DraftProvider(['{"fact_ids":["company_overview"]}'])
         with patch('chat.service.LOG') as logger, \
              patch('chat.service.render_public_fact_selection', side_effect=RuntimeError('private')):
-            events = list(ChatService(provider).stream('Tell me about OES products', [], {}))
+            events = list(ChatService(provider).stream('Explain the OES product lineup.', [], {}))
         self.assertEqual([event.kind for event in events], ['start', 'error'])
         failures = [call for call in logger.warning.call_args_list
                     if call.args and call.args[0].startswith('chat request failed')]

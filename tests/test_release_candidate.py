@@ -87,3 +87,18 @@ def test_eyeball_nvidia_answers_are_selected_from_public_facts():
     assert 'joined NVIDIA Inception' in answer
     assert 'built and operated by OES' in answer
     assert 'Nemotron' in answer and 'under evaluation' in answer
+
+
+def test_eyeball_portfolio_availability_answer_is_grounded_without_inference():
+    class Provider:
+        def stream(self, messages):
+            raise AssertionError('Portfolio availability should use approved facts')
+
+    events = list(ChatService(Provider()).stream(
+        'Which OES products can I test now, and which are private?', [], {}))
+    answer = ''.join(event.data.get('text', '') for event in events)
+    assert [event.kind for event in events] == ['start', 'delta', 'done']
+    assert 'ChaseInGreen' in answer and 'TestFlight beta' in answer
+    assert 'Sportfolio' in answer and 'live web field test' in answer
+    assert 'Scout' in answer and 'private development' in answer
+    assert 'Drinks With Friendz is client work' in answer
