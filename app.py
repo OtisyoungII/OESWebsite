@@ -14,10 +14,7 @@ init_product_intelligence(app)
 app.config.update(
     SITE_STATUS_UPDATED="September 2026",
     OPENAI_ADS_PIXEL_ID=os.environ.get("OPENAI_ADS_PIXEL_ID", "").strip(),
-    SPORTFOLIO_WEB_URL=os.environ.get(
-        "SPORTFOLIO_WEB_URL",
-        "https://sportfolio-api-ktd5.onrender.com/",
-    ),
+    SPORTFOLIO_WEB_URL="https://sportfolio.otisexecutionsystems.com/",
 )
 
 OFFICIAL_INCEPTION_BADGE = "images/nvidia-inception-member.png"

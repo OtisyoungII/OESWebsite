@@ -73,7 +73,7 @@ SYSTEM_IDENTITY += "\n" + POP_CULTURE_POLICY
 # ChaseInGreen: Apple listing and the homepage Free/Gold presentation.
 # Sportfolio: homepage baseball field-test and scoring demonstration.
 CHASE_APP_STORE = 'https://apps.apple.com/us/app/chaseingreen/id6770096789'
-SPORTFOLIO_FIELD_TEST = 'https://sportfolio-api-ktd5.onrender.com/'
+SPORTFOLIO_FIELD_TEST = 'https://sportfolio.otisexecutionsystems.com/'
 RUSH_NAME = r'rush\s*(?:&|and|or)\s*risk'
 PRODUCT_OVERVIEWS = {
     'rush_and_risk': (

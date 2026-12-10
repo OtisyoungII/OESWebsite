@@ -102,7 +102,8 @@ class MotorCityLiquidAlloyReleaseTests(unittest.TestCase):
             encoding="utf-8")
         self.assertEqual(self.template.count("data-oes-core-stage"), 1)
         self.assertIn('id="eyeball"', self.template)
-        self.assertIn("Meet Eyeball — your guide to OES.", self.template)
+        self.assertIn("Eyeball is the interactive face of OES.", self.template)
+        self.assertIn("data-hero-eyeball-chat", self.template)
         self.assertLess(
             self.template.index("data-oes-core-stage"),
             self.template.index('id="products"'),
@@ -127,7 +128,7 @@ class MotorCityLiquidAlloyReleaseTests(unittest.TestCase):
             self.assertIn(product, source.lower())
         for destination in (
             "https://apps.apple.com/us/app/chaseingreen/id6770096789",
-            "https://sportfolio-api-ktd5.onrender.com/",
+            "https://sportfolio.otisexecutionsystems.com/",
             "https://drinkswithfriendz.com/",
             "https://apps.apple.com/us/app/drinks-with-friendz/id6803617345",
             "/privacy", "/drinks-with-friendz/privacy",

@@ -6,9 +6,9 @@ const configuredSportfolioUrl = document.body.dataset.sportfolioUrl || "";
 const SPORTFOLIO_URL = (() => {
   try {
     const url = new URL(configuredSportfolioUrl);
-    return url.protocol === "https:" ? url.href : "https://sportfolio-api-ktd5.onrender.com/";
+    return url.protocol === "https:" && url.hostname === "sportfolio.otisexecutionsystems.com" ? url.href : "https://sportfolio.otisexecutionsystems.com/";
   } catch {
-    return "https://sportfolio-api-ktd5.onrender.com/";
+    return "https://sportfolio.otisexecutionsystems.com/";
   }
 })();
 const baseProducts = oesContent.products.map((product) => ({ ...product, features: [...product.features], actions: product.actions.map((action) => ({ ...action })) }));
@@ -189,6 +189,9 @@ document.querySelector("[data-about]").innerHTML = oesContent.about.paragraphs.m
 document.querySelector("[data-contact-copy]").textContent = oesContent.contact.text;
 
 const menu = document.querySelector("[data-menu]");
+document.querySelector("[data-hero-eyeball-chat]")?.addEventListener("click", () => {
+  document.querySelector("[data-oes-core]")?.dispatchEvent(new Event("oes:chatrequest"));
+});
 menu.addEventListener("click", () => {
   const open = menu.getAttribute("aria-expanded") !== "true";
   menu.setAttribute("aria-expanded", String(open));

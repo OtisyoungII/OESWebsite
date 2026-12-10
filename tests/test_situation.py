@@ -148,7 +148,7 @@ class SituationTests(unittest.TestCase):
                                     'https://apps.apple.com/us/app/chaseingreen/id6770096789'),
              ('TestFlight', 'Auto Trader', 'Admin', 'Secret')),
             ('what is sportfolio', ('teams', 'leagues', 'scoring', 'field testing',
-                                    'https://sportfolio-api-ktd5.onrender.com/'),
+                                    'https://sportfolio.otisexecutionsystems.com/'),
              ('App Store', 'released')),
         ):
             with self.subTest(message=message):

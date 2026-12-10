@@ -33,16 +33,19 @@
 @media(max-width:760px){.hero h2{font-size:clamp(3rem,11.5vw,4.6rem)}.hero__copy{width:calc(100vw - 2rem);max-width:calc(100vw - 2rem);min-width:0;overflow:hidden}.hero__lede,.hero__belief{width:100%;max-width:100%;overflow-wrap:anywhere}.client-bay{padding:6rem 1rem}.client-project{display:block;clip-path:polygon(0 0,92% 0,100% 6%,100% 100%,8% 100%,0 94%)}.client-project__rail{display:none}.client-project__ownership{border-left:0;border-top:1px solid var(--line)}.eyeball-dock__visual{min-height:340px;margin-bottom:3rem}.eyeball-dock__visual--original{min-height:455px}.eyeball-dock__visual--original .oes-core-stage{--core-object-size:min(260px,68vw);--core-orbit-outer-size:min(365px,96vw);--core-orbit-middle-size:min(320px,84vw);--core-orbit-inner-size:min(285px,76vw);--core-data-outer-size:min(315px,82vw);--core-data-inner-size:min(275px,72vw);width:100%;min-height:430px;margin:0}.eyeball-dock__asset-state{font-size:.65rem}}
 @media(max-width:430px){.hero h2{font-size:10.8vw;letter-spacing:-.075em;overflow-wrap:normal}.hero h2 span{white-space:nowrap}.hero__copy{width:calc(100vw - 2rem);max-width:calc(100vw - 2rem);min-width:0;overflow:hidden}.hero__lede,.hero__belief{width:100%;max-width:100%;overflow-wrap:anywhere}.client-project__body h3{font-size:clamp(2.5rem,13vw,4rem);overflow-wrap:anywhere}}
 
-/* Keep the original interactive WebGL Eyeball in the opening hero. */
-.hero{overflow-x:clip}
-.hero__object--eyeball{position:relative;right:auto;z-index:2;display:grid;justify-items:center;width:min(42vw,520px);margin:0;opacity:1;color:inherit;letter-spacing:normal}
-.hero__object--eyeball .oes-core-stage{--core-object-size:min(300px,29vw);--core-orbit-outer-size:min(450px,40vw);--core-orbit-middle-size:min(395px,35vw);--core-orbit-inner-size:min(345px,31vw);--core-data-outer-size:min(385px,34vw);--core-data-inner-size:min(335px,30vw);width:100%;min-height:500px;margin:0}
+/* Eyeball is the opening identity, company introduction, and chat entry point. */
+.hero{min-height:min(800px,calc(100svh - 100px));padding-block:clamp(3.5rem,6vw,6rem);overflow-x:clip}
+.brand--eyeball-home{padding-left:.15rem}
+.hero__copy{align-self:center}
+.hero__lede strong{color:#e6ffff;font-weight:650}
+.hero__object--eyeball{position:relative;right:auto;z-index:2;display:grid;justify-items:center;align-content:center;width:min(42vw,520px);margin:0;opacity:1;color:inherit;letter-spacing:normal}
+.hero__object--eyeball .oes-core-stage{--core-object-size:min(300px,29vw);--core-orbit-outer-size:min(450px,40vw);--core-orbit-middle-size:min(395px,35vw);--core-orbit-inner-size:min(345px,31vw);--core-data-outer-size:min(385px,34vw);--core-data-inner-size:min(335px,30vw);width:100%;min-height:430px;margin:0}
 .hero__object--eyeball .core-shadow{bottom:9%}
 .hero__object--eyeball .core-message{bottom:2%}
-.hero__eyeball-intro{max-width:34rem;margin-top:-1.25rem;text-align:center}
-.hero__eyeball-intro .eyebrow{margin-bottom:.45rem}
-.hero__eyeball-intro h2{margin:0;font:700 clamp(1.35rem,2.1vw,2rem)/1.05 Bahnschrift,"Arial Narrow",sans-serif;letter-spacing:-.025em;text-transform:none}
-.hero__eyeball-intro>p:last-child{margin:.7rem auto 0;max-width:36ch;color:#b8c4c5;font:400 .92rem/1.5 "Segoe UI Variable","Segoe UI",Arial,sans-serif;letter-spacing:0}
+.hero__eyeball-name{margin:0 0 -1.5rem;color:var(--cyan);font:700 .72rem/1.3 Bahnschrift,"Arial Narrow",sans-serif;letter-spacing:.2em;text-transform:uppercase}
+.hero__eyeball-cue{position:relative;z-index:3;margin-top:.25rem;padding:.65rem 1rem;border:1px solid rgba(113,239,241,.42);border-radius:999px;background:rgba(4,18,24,.86);color:#e6ffff;font:700 .72rem/1.2 Bahnschrift,"Arial Narrow",sans-serif;letter-spacing:.12em;text-transform:uppercase;cursor:pointer}
+.hero__eyeball-cue:hover,.hero__eyeball-cue:focus-visible{border-color:var(--cyan);box-shadow:0 0 0 3px rgba(113,239,241,.18)}
+.hero__eyeball-cue span{margin-left:.35rem}
 
 @media(max-width:1100px) and (min-width:761px){
   .hero__object--eyeball{position:relative;right:auto;width:min(46vw,500px);opacity:1}
@@ -50,10 +53,13 @@
 }
 
 @media(max-width:760px){
-  .hero{display:flex;flex-direction:column;align-items:stretch;padding-top:2.5rem}
-  .hero__object--eyeball{position:relative;right:auto;order:-1;width:100%;margin:0 auto 2.25rem;opacity:1}
-  .hero__object--eyeball .oes-core-stage{--core-object-size:min(260px,68vw);--core-orbit-outer-size:min(365px,96vw);--core-orbit-middle-size:min(320px,84vw);--core-orbit-inner-size:min(285px,76vw);--core-data-outer-size:min(315px,82vw);--core-data-inner-size:min(275px,72vw);width:100%;min-height:430px;margin:0}
-  .hero__eyeball-intro{margin-top:-.4rem;padding:0 .5rem}
+  .hero{display:flex;flex-direction:column;align-items:stretch;gap:1.1rem;min-height:0;padding-top:2rem;padding-bottom:4rem}
+  .hero__object--eyeball{position:relative;right:auto;order:-1;width:100%;margin:0 auto;opacity:1}
+  .hero__object--eyeball .oes-core-stage{--core-object-size:min(220px,58vw);--core-orbit-outer-size:min(315px,83vw);--core-orbit-middle-size:min(280px,74vw);--core-orbit-inner-size:min(250px,66vw);--core-data-outer-size:min(275px,72vw);--core-data-inner-size:min(240px,63vw);width:100%;min-height:330px;margin:0}
+  .hero__eyeball-name{margin-bottom:-1rem}
+  .hero__eyeball-cue{margin-top:-.2rem}
+  .hero__copy{margin-top:.5rem}
+  .hero__copy .eyebrow{margin-bottom:.65rem}
 }
 
 @media(max-width:430px){

@@ -36,7 +36,7 @@
   <a class="skip-link" href="#main-content">Skip to main content</a>
   <div class="atmosphere" aria-hidden="true"><span class="atmosphere__mesh"></span><span class="alloy-arc alloy-arc--one"></span><span class="alloy-arc alloy-arc--two"></span><span class="alloy-arc alloy-arc--three"></span></div>
   <header class="masthead" data-masthead>
-    <a class="brand" href="#top" aria-label="Otis Execution Systems home"><span class="brand__seal"><img src="{{ url_for('static', filename='images/oes-logo.svg') }}" alt=""></span><span class="brand__wordmark"><strong>OTIS EXECUTION SYSTEMS</strong><small>DETROIT · SYSTEMS IN MOTION</small></span></a>
+    <a class="brand brand--eyeball-home" href="#top" aria-label="Otis Execution Systems home"><span class="brand__wordmark"><strong>OTIS EXECUTION SYSTEMS</strong><small>DETROIT · SYSTEMS IN MOTION</small></span></a>
     <button class="menu-button" type="button" aria-expanded="false" aria-controls="primary-nav" data-menu>Menu</button>
     <nav id="primary-nav" class="primary-nav" aria-label="Primary navigation" data-nav><a href="#top">Home</a><a href="{{ url_for('products') }}">Products</a><a href="{{ url_for('technology') }}">Technology</a><a href="{{ url_for('business_solutions') }}">Business Solutions</a><a href="#about">About OES</a><a href="#contact">Contact</a><a href="#eyeball">Eyeball</a><a class="primary-nav__legal" href="{{ url_for('privacy') }}">OES Privacy</a><a class="primary-nav__legal" href="{{ url_for('drinks_with_friendz_privacy') }}">Drinks With Friendz Privacy Policy</a></nav>
     <div class="masthead__datum" aria-hidden="true"><span>42.3314° N</span><span>83.0458° W</span></div>
@@ -44,8 +44,9 @@
   <main id="main-content" tabindex="-1">
     <section class="hero" id="top" aria-labelledby="hero-title" data-eyeball-hero>
       <div class="hero__rail" aria-hidden="true"><span>01</span><span>DESIGN / BUILD / EXECUTE</span></div>
-      <div class="hero__copy"><p class="eyebrow">Detroit Built · Software · AI · Trading · Sports · Data</p><h2 id="hero-title"><span>Technology</span><span>with a pulse.</span></h2><p class="hero__lede">OES builds mobile apps, web platforms, AI tools and data systems for people with something real to solve.</p><p class="hero__belief">Bring the problem, the idea or the unfinished plan. We’ll help turn it into working technology.</p><div class="hero__actions"><a class="alloy-button alloy-button--solid" href="#products">Explore our work</a><a class="alloy-button" href="#contact">Build with OES</a></div></div>
+      <div class="hero__copy"><p class="eyebrow">Otis Execution Systems · Detroit built</p><h2 id="hero-title"><span>Technology</span><span>with a pulse.</span></h2><p class="hero__lede"><strong>Eyeball is the interactive face of OES.</strong> Ask about our technology: the mobile apps, web platforms, AI tools and data systems we build.</p><p class="hero__belief">Bring the problem, the idea or the unfinished plan. We’ll help turn it into working technology.</p><div class="hero__actions"><a class="alloy-button alloy-button--solid" href="#products">Explore our work</a><a class="alloy-button" href="#contact">Build with OES</a></div></div>
       <div class="hero__object hero__object--eyeball" id="eyeball">
+        <p class="hero__eyeball-name">Meet Eyeball</p>
         <div class="oes-core-stage" data-oes-core-stage>
           <div class="core-orbit core-orbit--outer" aria-hidden="true"></div>
           <div class="core-orbit core-orbit--middle" aria-hidden="true"></div>
@@ -61,11 +62,7 @@
           <div class="core-shadow" aria-hidden="true"></div>
           <div class="core-message" aria-live="polite" data-core-message>Move. Touch. Explore.</div>
         </div>
-        <div class="hero__eyeball-intro">
-          <p class="eyebrow">Meet Eyeball</p>
-          <h2>Meet Eyeball — your guide to OES.</h2>
-          <p>Ask about our technology, explore our products, or just say hello.</p>
-        </div>
+        <button class="hero__eyeball-cue" type="button" data-hero-eyeball-chat>Talk with Eyeball <span aria-hidden="true">↗</span></button>
       </div>
       <div class="hero__status"><span class="signal"></span><strong>OES SYSTEMS</strong><span>DETROIT, MICHIGAN</span></div>
     </section>
