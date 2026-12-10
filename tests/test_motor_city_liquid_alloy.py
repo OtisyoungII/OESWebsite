@@ -102,7 +102,7 @@ class MotorCityLiquidAlloyReleaseTests(unittest.TestCase):
             encoding="utf-8")
         self.assertEqual(self.template.count("data-oes-core-stage"), 1)
         self.assertIn('id="eyeball"', self.template)
-        self.assertIn("Eyeball is the interactive face of OES.", self.template)
+        self.assertIn("Your interactive guide to OES.", self.template)
         self.assertIn("data-hero-eyeball-chat", self.template)
         self.assertLess(
             self.template.index("data-oes-core-stage"),
