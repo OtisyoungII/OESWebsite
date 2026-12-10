@@ -189,9 +189,6 @@ document.querySelector("[data-about]").innerHTML = oesContent.about.paragraphs.m
 document.querySelector("[data-contact-copy]").textContent = oesContent.contact.text;
 
 const menu = document.querySelector("[data-menu]");
-document.querySelector("[data-hero-eyeball-chat]")?.addEventListener("click", () => {
-  document.querySelector("[data-oes-core]")?.dispatchEvent(new Event("oes:chatrequest"));
-});
 menu.addEventListener("click", () => {
   const open = menu.getAttribute("aria-expanded") !== "true";
   menu.setAttribute("aria-expanded", String(open));

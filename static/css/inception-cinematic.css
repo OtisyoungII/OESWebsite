@@ -7,8 +7,6 @@
 @media(prefers-reduced-motion:reduce){.inception-film *, .inception-showcase *{animation:none!important;transition:none!important}.inception-film__shutter{display:none}.inception-film__corridor{transform:none;filter:none}.inception-film__reactor{opacity:1;transform:translate(-50%,-50%)}.inception-film__prelude,.inception-film__title-line,.inception-film__declaration,.inception-film__actions,.inception-film__subline,.inception-film__badge{opacity:1;transform:none;filter:none}.inception-film__canvas{display:none}}
 
 /* The membership is visible from the first frame while the film builds toward its reveal. */
-.inception-film__promise{max-width:48ch;margin:1.3rem 0 0;color:#e1eee1;font:600 clamp(.9rem,1.45vw,1.2rem)/1.45 Bahnschrift,Arial,sans-serif;opacity:0;transform:translateY(20px);animation:film-rise .8s ease-out 3.25s forwards}
-@media(prefers-reduced-motion:reduce){.inception-film__promise{animation:none;opacity:1;transform:none}}
 .inception-film__prelude{opacity:1;animation:none;font-size:clamp(.8rem,1.5vw,1.1rem)}
 @media(min-width:761px){.inception-film__topline{top:.7rem}}
 @media(max-width:760px){.inception-film__prelude{font-size:.74rem}}
