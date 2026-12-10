@@ -337,6 +337,22 @@ class ChatTests(unittest.TestCase):
         body = self.post({'message': 'What is Drinks With Friendz?'}).get_data(as_text=True)
         self.assertIn(PUBLIC_FACTS['drinks_with_friendz'], body)
 
+    def test_lottovate_testflight_closed_answer_is_deterministic(self):
+        for message in ('What is Lottovate?',
+                        'Is the Lottovate TestFlight invitation open to new testers?'):
+            with self.subTest(message=message):
+                self.provider.calls.clear()
+                body = self.post({'message': message}).get_data(as_text=True)
+                self.assertIn('TestFlight invitation is closed to new testers', body)
+                self.assertEqual(self.provider.calls, [])
+
+    def test_lottovate_and_client_project_answer_is_deterministic(self):
+        body = self.post({'message': 'Is the Lottovate TestFlight open to new testers, '
+                         'and is Drinks With Friendz an OES product?'}).get_data(as_text=True)
+        self.assertIn('TestFlight invitation is closed to new testers', body)
+        self.assertIn('Drinks With Friendz is a client project', body)
+        self.assertEqual(self.provider.calls, [])
+
     def test_public_fact_selection_omits_untrusted_playful_history(self):
         import json
         seen = []

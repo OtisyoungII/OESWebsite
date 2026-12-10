@@ -92,6 +92,10 @@ PRODUCT_OVERVIEWS = {
         'scorekeeping to help corroborate game stats and build lasting player records. '
         f'Try the web field test on Android or desktop: {SPORTFOLIO_FIELD_TEST}'
     ),
+    'lottovate': (
+        'Lottovate is an iOS lottery assistant. Its TestFlight invitation is closed '
+        'to new testers. It does not guarantee any number or outcome.'
+    ),
 }
 
 
@@ -110,8 +114,22 @@ def approved_rush_and_risk_answer(message):
 
 def approved_product_overview(message):
     """Only serve approved copy for a standalone product overview request."""
+    if (re.fullmatch(
+        r"\s*is (?:the )?lottovate testflight(?: invitation)? open to new testers,? "
+        r"and is drinks with friendz an oes product[?!.\s]*",
+        message, re.I,
+    )):
+        return (PRODUCT_OVERVIEWS['lottovate'] + ' Drinks With Friendz is a client '
+                'project developed by OES, not an OES product.')
+    if re.fullmatch(
+        r"\s*(?:is (?:the )?lottovate(?: testflight invitation| testflight| beta)? "
+        r"(?:open|available|closed)(?: to new testers)?"
+        r"|(?:can|how can) i (?:join|test) lottovate(?: on testflight)?)[?!.\s]*",
+        message, re.I,
+    ):
+        return PRODUCT_OVERVIEWS['lottovate']
     match = re.fullmatch(
-        r"\s*(?:what is|what['’]?s|tell me about)\s+(chaseingreen|sportfolio)[?!.\s]*",
+        r"\s*(?:what is|what['’]?s|tell me about)\s+(chaseingreen|sportfolio|lottovate)[?!.\s]*",
         message, re.I)
     return PRODUCT_OVERVIEWS.get(match[1].lower()) if match else None
 
