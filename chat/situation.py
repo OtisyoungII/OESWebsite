@@ -35,6 +35,23 @@ class Continuity:
 
 
 BUSINESS_SENSITIVE = re.compile(r'\b(pricing|price|cost|charge|quote|nda|confidential|liability|warrant\w*|payment|sla|insurance)\b', re.I)
+# Only a standalone, explicitly public quote request can bypass generic
+# commercial terminology. Other sensitive terms and OES remain protected.
+PUBLIC_MARKET_QUOTE = re.compile(
+    r"\s*(?:what(?: is|['’]s)|give me|show me)\s+(?:the\s+)?"
+    r"(?:(?:current|latest|live|spot)\s+)?"
+    r"(?:(?:market|spot|share|stock|futures)\s+price\s+(?:of|for)\s+"
+    r"(?:(?:[a-z0-9.-]+\s+){0,3}[a-z0-9.-]+)"
+    r"|price\s+(?:of|for)\s+(?:gold|silver|platinum|palladium|crude oil|"
+    r"natural gas|bitcoin|ethereum))"
+    r"(?:\s+(?:today|right now))?[?.!]*\s*", re.I,
+)
+UNRESOLVED_REFERENCE = re.compile(
+    r"\s*(?:(?:how much|how long)\s+(?:is|does|will)\s+(?:it|that)"
+    r"|(?:is|can|does|will|would)\s+(?:it|that)(?:\s+[a-z]+){1,4})"
+    r"[?.!]*\s*", re.I,
+)
+
 BUSINESS_CONVERSATION = (
     ('personal_concern', re.compile(
         r"^\s*(?:i (?:feel|worry|am (?:worried|scared|anxious)|"
@@ -79,7 +96,7 @@ def business_conversation_kind(message, context):
 IDENTITY = re.compile(
     r'\b(?:are (?:you|u) (?:an? )?(?:ai|human|bot)|(?:do|can) you (?:have feelings|feel))\b'
     r'|^\s*what are you(?:\s+really)?\s*[?.!]*\s*$', re.I)
-OES_FACTS = re.compile(rf'\b(oes|otis execution systems|chaseingreen|lottovate|sportfolio|drinks with friendz|{RUSH_NAME}|trading companion|lottery assistant|sports platform|nvidia inception|nvidia accelerated computing|jensen huang|nemotron)\b', re.I)
+OES_FACTS = re.compile(rf'\b(oes|otis execution systems|chaseingreen|lottovate|sportfolio|drinks with friendz|{RUSH_NAME}|trading companion|lottery assistant|sports platform|product communities|nvidia inception|nvidia accelerated computing|jensen huang|nemotron)\b', re.I)
 EXPLICIT_OES_ENTITY = re.compile(r'\b(?:oes|otis execution systems|chaseingreen|lottovate|sportfolio|drinks with friendz)\b', re.I)
 
 
@@ -174,13 +191,17 @@ class SituationAnalyzer:
         history = bounded_history(history)
         user_messages = [x['content'] for x in history if x['role'] == 'user']
         previous_user = user_messages[-1] if user_messages else ''
-        refers_to_previous = bool(previous_user and EXPLICIT_TOPIC_FOLLOWUP.search(message))
+        reference = UNRESOLVED_REFERENCE.fullmatch(message)
+        refers_to_previous = bool(previous_user and (reference or EXPLICIT_TOPIC_FOLLOWUP.search(message)))
         previous_serious = bool(is_serious(previous_user, [], {})
                                 or BUSINESS_SENSITIVE.search(previous_user)) and not (
                                     business_conversation_kind(previous_user, {}))
         inherited_serious = refers_to_previous and previous_serious
+        sensitive_terms = {m.group().lower() for m in BUSINESS_SENSITIVE.finditer(message)}
+        market_quote = bool(sensitive_terms == {'price'} and PUBLIC_MARKET_QUOTE.fullmatch(message)
+                            and not (OES_FACTS.search(message) or EMBEDDED_FACT_REQUEST.search(message)))
         current_serious = bool(is_serious(message, [], context)
-                               or BUSINESS_SENSITIVE.search(message))
+                               or (sensitive_terms and not market_quote))
         discussion = business_conversation_kind(message, context)
         serious = (current_serious or inherited_serious) and not discussion
         threat_language = bool(THREAT_LANGUAGE.search(message))
@@ -218,7 +239,8 @@ class SituationAnalyzer:
             state = SituationState('hypothetical_oes_design', False, 'thoughtful', False, False,
                                    'hypothetical_no_current_state_claims', 'concise', False,
                                    'reason_hypothetically', 'high')
-        elif OES_FACTS.search(message) or (context.get('project') and CONTEXT_PRODUCT.search(message)):
+        elif (OES_FACTS.search(message) or (context.get('project') and CONTEXT_PRODUCT.search(message))
+              or (refers_to_previous and OES_FACTS.search(previous_user))):
             state = SituationState('oes_question', False, 'informative', False, True,
                                    'approved_public_context', 'concise', False, 'answer', 'high')
         elif EXTERNAL_ENTITY_IDENTITY.search(message):
@@ -229,7 +251,7 @@ class SituationAnalyzer:
             state = SituationState('location_required', False, 'neutral', False, False,
                                    'authorized_location_required', 'one_short_sentence', False,
                                    'request_location', 'high')
-        elif CURRENT_PUBLIC_INFORMATION.search(message):
+        elif market_quote or CURRENT_PUBLIC_INFORMATION.search(message):
             state = SituationState('current_public_information', False, 'informative', False, False,
                                    'public_evidence', 'concise', False,
                                    'answer_with_public_evidence', 'high')
@@ -245,7 +267,8 @@ class SituationAnalyzer:
             state = SituationState('character_followup', False, 'playful', True, False,
                                    'character_no_new_facts', 'two_short_sentences', False,
                                    'character_reply', 'medium')
-        elif message.strip().lower() in {'that', 'it', 'what?', '?'}:
+        elif ((not previous_user and reference)
+              or message.strip().lower() in {'that', 'it', 'what?', '?'}):
             state = SituationState('unclear', False, 'neutral', False, False,
                                    'no_assumptions', 'one_short_sentence', False, 'clarify', 'low')
         else:

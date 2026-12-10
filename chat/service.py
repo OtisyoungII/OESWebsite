@@ -144,7 +144,7 @@ class ChatService:
         serious = state.serious
         external_identity = state.interaction_kind == 'external_entity_identity'
         instruction = SYSTEM_IDENTITY
-        if not external_identity:
+        if state.requires_oes_facts or serious:
             instruction += "\n\n" + PUBLIC_CONTEXT
         observed = ObservationState.from_context(context)
         interpretation = infer(observed)
@@ -204,6 +204,11 @@ class ChatService:
 
         if state.interaction_kind == 'unknown_visitor_reason':
             yield from emit(deterministic_response('unknown_visitor_reason', locale))
+            return
+
+        if state.interaction_kind == 'unclear':
+            yield from emit(deterministic_response('clarification_reference', locale),
+                            done_data={'history': 'exclude_exchange'})
             return
 
         if state.response_action == 'request_location':

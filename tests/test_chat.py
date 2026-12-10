@@ -131,7 +131,8 @@ class ChatTests(unittest.TestCase):
         self.assertIn('text/event-stream', result.content_type)
         self.assertEqual([line for line in body.splitlines() if line.startswith('event:')], ['event: start','event: delta','event: delta','event: done'])
         self.assertEqual(self.provider.calls[0][-1],{'role':'user','content':'hello'})
-        self.assertIn(PUBLIC_CONTEXT,self.provider.calls[0][0]['content'])
+        self.assertNotIn(PUBLIC_CONTEXT, self.provider.calls[0][0]['content'])
+        self.assertIn(SYSTEM_IDENTITY, self.provider.calls[0][0]['content'])
         self.assertTrue(self.provider.closed)
         types = [event['event_type']
                  for event in self.app.extensions['worker_relay'].telemetry.batch()]

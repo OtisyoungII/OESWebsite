@@ -11,6 +11,13 @@ LANGUAGE_INSTRUCTIONS = {
 }
 
 DETERMINISTIC_RESPONSES = {
+    'clarification_reference': {
+        'en': 'What are you referring to?',
+        'es': '¿A qué te refieres?',
+        'fr': 'De quoi parles-tu ?',
+        'ar': 'إلى ماذا تشير؟',
+        'zh-CN': '你指的是什么？',
+    },
     'clarification_candidates': {
         'en': "I've got a few candidates. Did you mean…",
         'es': 'Tengo algunas opciones. ¿Quisiste decir…?',
