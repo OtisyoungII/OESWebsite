@@ -42,34 +42,12 @@
     <div class="masthead__datum" aria-hidden="true"><span>42.3314° N</span><span>83.0458° W</span></div>
   </header>
   <main id="main-content" tabindex="-1">
-    <section class="hero" id="top" aria-labelledby="hero-title" data-eyeball-hero>
-      <div class="hero__rail" aria-hidden="true"><span>01</span><span>DESIGN / BUILD / EXECUTE</span></div>
+    {% include "partials/inception_cinematic.html" %}
+    <section class="hero hero--pulse" id="pulse" aria-labelledby="hero-title">
+      <div class="hero__rail" aria-hidden="true"><span>02</span><span>DESIGN / BUILD / EXECUTE</span></div>
       <div class="hero__copy"><p class="eyebrow">Detroit Built · Software · AI · Trading · Sports · Data</p><h2 id="hero-title"><span>Technology</span><span>with a pulse.</span></h2><p class="hero__lede">OES builds mobile apps, web platforms, AI tools and data systems for people with something real to solve.</p><p class="hero__belief">Bring the problem, the idea or the unfinished plan. We’ll help turn it into working technology.</p><div class="hero__actions"><a class="alloy-button alloy-button--solid" href="#products">Explore our work</a><a class="alloy-button" href="#contact">Build with OES</a></div></div>
-      <div class="hero__object hero__object--eyeball" id="eyeball">
-        <div class="oes-core-stage" data-oes-core-stage>
-          <div class="core-orbit core-orbit--outer" aria-hidden="true"></div>
-          <div class="core-orbit core-orbit--middle" aria-hidden="true"></div>
-          <div class="core-orbit core-orbit--inner" aria-hidden="true"></div>
-          <div class="core-data-ring core-data-ring--one" aria-hidden="true"><span>AI</span><span>DATA</span><span>MOBILE</span><span>WEB</span></div>
-          <div class="core-data-ring core-data-ring--two" aria-hidden="true"><span>BUILD</span><span>TEST</span><span>LEARN</span><span>EXECUTE</span></div>
-          <button class="oes-core" type="button" aria-label="Open OES Eyeball Chat" aria-controls="eyeball-chat" aria-expanded="false" aria-haspopup="dialog" data-oes-core>
-            <span class="oes-core__energy" aria-hidden="true"></span>
-            <span class="oes-core__surface oes-core__surface--eye" aria-hidden="true"></span>
-            <span class="oes-core__shine" aria-hidden="true"></span>
-            <span class="oes-core__pulse" aria-hidden="true"></span>
-          </button>
-          <div class="core-shadow" aria-hidden="true"></div>
-          <div class="core-message" aria-live="polite" data-core-message>Move. Touch. Explore.</div>
-        </div>
-        <div class="hero__eyeball-intro">
-          <p class="eyebrow">Meet Eyeball</p>
-          <h2>Meet Eyeball — your guide to OES.</h2>
-          <p>Ask about our technology, explore our products, or just say hello.</p>
-        </div>
-      </div>
       <div class="hero__status"><span class="signal"></span><strong>OES SYSTEMS</strong><span>DETROIT, MICHIGAN</span></div>
     </section>
-    {% include "partials/inception_cinematic.html" %}
     <section class="quick-directory" id="quick-directory" aria-labelledby="quick-directory-title"><p class="eyebrow">Find your next experience</p><h2 id="quick-directory-title">OES product directory</h2><div class="quick-directory__grid">
       <article><h3>ChaseInGreen</h3><p>Trading research and planning.</p><p class="quick-directory__status">Available on the App Store</p><div class="quick-directory__actions"><a href="https://apps.apple.com/us/app/chaseingreen/id6770096789" target="_blank" rel="noopener noreferrer">Download</a><a href="{{ url_for('chaseingreen_getting_started') }}">Get started</a><a href="#products" data-quick-product="chaseingreen">Details</a></div></article>
       <article><h3>Lottovate</h3><p>Lottery history and number exploration.</p><p class="quick-directory__status">TestFlight invitation closed to new testers</p><div class="quick-directory__actions"><a href="#products" data-quick-product="lottovate">Explore details</a></div></article>
