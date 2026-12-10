@@ -38,7 +38,12 @@ class DrinksWithFriendzPrivacyTests(unittest.TestCase):
             'does not request or use\n                            background location access',
             'does not have user accounts',
             'does not currently use OES-owned\n                            analytics or advertising tracking',
-            'Google reviews are not displayed',
+            'search for an address or area without granting',
+            'being searched are sent to Google Places',
+            'device identifiers, search history, app interactions',
+            'SDK data as linked to the user or device',
+            'for tracking. Google processes SDK data',
+            'app displays them alongside the photo',
             'info@otisexecutionsystems.com',
         ):
             with self.subTest(expected=expected):
