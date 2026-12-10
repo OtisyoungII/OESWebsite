@@ -114,6 +114,13 @@ def approved_rush_and_risk_answer(message):
 
 def approved_product_overview(message):
     """Only serve approved copy for a standalone product overview request."""
+    if re.fullmatch(
+        r"\s*(?:what does (?:oes )?joining nvidia inception mean(?: for oes)?"
+        r"|what is oes(?:['’]s)? nvidia inception membership"
+        r"|is oes (?:a )?member of nvidia inception)[?!.\s]*",
+        message, re.I,
+    ):
+        return PUBLIC_FACTS['inception']
     if (re.fullmatch(
         r"\s*is (?:the )?lottovate testflight(?: invitation)? open to new testers,? "
         r"and is drinks with friendz an oes product[?!.\s]*",

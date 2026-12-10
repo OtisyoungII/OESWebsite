@@ -353,6 +353,15 @@ class ChatTests(unittest.TestCase):
         self.assertIn('Drinks With Friendz is a client project', body)
         self.assertEqual(self.provider.calls, [])
 
+    def test_nvidia_inception_membership_answer_is_deterministic(self):
+        for message in ('What does joining NVIDIA Inception mean for OES?',
+                        'What does OES joining NVIDIA Inception mean?'):
+            with self.subTest(message=message):
+                self.provider.calls.clear()
+                body = self.post({'message': message}).get_data(as_text=True)
+                self.assertIn(PUBLIC_FACTS['inception'], body)
+                self.assertEqual(self.provider.calls, [])
+
     def test_public_fact_selection_omits_untrusted_playful_history(self):
         import json
         seen = []
