@@ -59,3 +59,5 @@
 @media(max-width:430px){
   .product-focus h3{font-size:clamp(2.55rem,10.5vw,3.5rem);overflow-wrap:normal;word-break:normal}
 }
+
+.hero__object--eyeball .oes-core__surface--eye{background:radial-gradient(circle at 47% 43%,#558754 0%,#09160f 9%,#070e0a 20%,#275d32 22%,#76ae60 32%,#244d32 42%,#14291e 45%,#395149 65%,#0d1916 86%)}
