@@ -216,6 +216,23 @@ class SituationTests(unittest.TestCase):
         self.assertEqual(state.response_action, 'character_reply')
         self.assertTrue(continuity.recent_playful)
 
+    def test_playful_history_does_not_impose_character_contract_on_new_topic(self):
+        provider = DraftProvider(['A hash table may handle collisions through chaining.'])
+        history = [{'role': 'user', 'content': "you're back"},
+                   {'role': 'assistant', 'content': 'Finally.'}]
+        list(ChatService(provider).stream('Could you explain how hash tables handle collisions?',
+                                          history, {}))
+        self.assertEqual(len(provider.calls), 1)
+        self.assertIn('action=answer', provider.calls[0][0]['content'])
+        self.assertNotIn('preferably under 20 words', provider.calls[0][0]['content'])
+
+    def test_fiction_contract_keeps_lore_separate_from_company_history(self):
+        state, continuity = self.analyze('What happened to your other eye?')
+        contract = response_contract(state, continuity)
+        self.assertIn('make its invented frame apparent', contract)
+        self.assertIn('history, staff, products and authority', contract)
+        self.assertIn('These style rules do not relax factual policy', contract)
+
     def test_history_is_bounded_and_request_local(self):
         history = [{'role':'user','content':'security'}] + [{'role':'user','content':'hello'}]*10
         state, _ = self.analyze(history=history)

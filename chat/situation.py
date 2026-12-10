@@ -240,7 +240,8 @@ class SituationAnalyzer:
             state = SituationState('character_banter', False, 'playful', True, False,
                                    'character_no_new_facts', 'two_short_sentences', False,
                                    'character_reply', 'medium')
-        elif not threat_language and len(message) <= 240 and recent_playful:
+        elif (not threat_language and recent_playful and len(message) <= 40
+              and len(message.split()) <= 3):
             state = SituationState('character_followup', False, 'playful', True, False,
                                    'character_no_new_facts', 'two_short_sentences', False,
                                    'character_reply', 'medium')
