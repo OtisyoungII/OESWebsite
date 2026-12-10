@@ -146,7 +146,7 @@ class SituationTests(unittest.TestCase):
         for message, required, forbidden in (
             ('whats chaseingreen?', ('traders', 'Free', 'Gold', 'App Store',
                                     'https://apps.apple.com/us/app/chaseingreen/id6770096789'),
-             ('TestFlight', 'Auto Trader', 'Admin', 'Secret')),
+             ('Auto Trader', 'Admin', 'Secret')),
             ('what is sportfolio', ('teams', 'leagues', 'scoring', 'field testing',
                                     'https://sportfolio.otisexecutionsystems.com/'),
              ('App Store', 'released')),
@@ -519,7 +519,7 @@ class SituationTests(unittest.TestCase):
         provider = DraftProvider(['{"fact_ids":["company_overview"]}'])
         with patch('chat.service.LOG') as logger, \
              patch('chat.service.render_public_fact_selection', side_effect=RuntimeError('private')):
-            events = list(ChatService(provider).stream('Tell me about OES', [], {}))
+            events = list(ChatService(provider).stream('Tell me about OES products', [], {}))
         self.assertEqual([event.kind for event in events], ['start', 'error'])
         failures = [call for call in logger.warning.call_args_list
                     if call.args and call.args[0].startswith('chat request failed')]

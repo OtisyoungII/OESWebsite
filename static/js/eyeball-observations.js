@@ -1,7 +1,7 @@
 // Page-memory only. Software permission precedes server-generated wording.
 const sections = new Set(['home', 'products', 'client-work', 'services', 'government', 'community', 'research', 'about', 'contact']);
-const projects = new Set(['chaseingreen', 'lottovate', 'drinkswithfriendz']);
-const testflightPaths = new Set(['/join/nPjjyDSf', '/join/CD35ByXj', '/join/mzknJ42e']);
+const projects = new Set(['chaseingreen', 'lottovate', 'sportfolio', 'rush-and-risk', 'scout', 'eyeball', 'drinkswithfriendz']);
+const testflightPaths = new Set(['/join/nPjjyDSf', '/join/ZS5MSwMw']);
 
 export function repeatedInvitation(text, recent) {
     const words = value => value.toLowerCase().match(/[a-z0-9]+(?:['’][a-z]+)?/g) || [];

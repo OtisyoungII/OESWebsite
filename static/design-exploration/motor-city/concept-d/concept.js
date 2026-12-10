@@ -17,6 +17,7 @@ chase.status = "Live on the App Store";
 chase.description = "See market context, plan risk and keep a clearer record of your decisions—all in one trading companion. ChaseInGreen is not a brokerage, exchange, wallet or financial institution.";
 chase.actions = [
   { label: "Get ChaseINGreen on the App Store", href: CHASE_APP_STORE_URL, primary: true },
+  { label: "Join the TestFlight beta", href: "https://testflight.apple.com/join/nPjjyDSf" },
   { label: "Join ChaseInGreen Discord", href: "https://discord.gg/YjKFkdnj3" },
   { label: "ChaseInGreen Privacy Policy", href: "/privacy" },
 ];
@@ -25,7 +26,7 @@ chase.note = "Start on Free ($0). As of December 9, 2026, the U.S. App Store lis
 const sportfolio = baseProducts.find((product) => product.id === "sportfolio");
 sportfolio.actions = [
   { label: "Try Sportfolio Web", href: SPORTFOLIO_URL, primary: true },
-  { label: "iOS TestFlight — Coming Soon", disabled: true },
+  { label: "iOS TestFlight — No public invitation", disabled: true },
 ];
 
 const lottovate = baseProducts.find((product) => product.id === "lottovate");
@@ -48,11 +49,13 @@ if (rushTestFlight) {
 const products = baseProducts.filter((product) => product.id !== "drinkswithfriendz");
 const clientProjects = [drinks];
 
-const disciplines = ["Artificial intelligence", "Native mobile", "Web platforms", "Data systems", "Trading technology", "Sports technology", "Location services", "Public interface"];
+const disciplines = ["Artificial intelligence", "Native mobile", "Web platforms", "Data systems", "Trading technology", "Sports technology", "Location services", "Public interface", "Workflow automation"];
 const productDisciplines = {
   chaseingreen: ["Artificial intelligence", "Data systems", "Trading technology"],
   lottovate: ["Artificial intelligence", "Native mobile", "Data systems"],
   sportfolio: ["Native mobile", "Web platforms", "Data systems", "Sports technology"],
+  scout: ["Web platforms", "Data systems", "Workflow automation"],
+  eyeball: ["Artificial intelligence", "Web platforms", "Public interface"],
 };
 
 const escapeHtml = (value) => String(value).replace(/[&<>"]/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[character]);
@@ -88,7 +91,7 @@ const experienceMarkup = (product) => {
       <div class="product-identity product-identity--lottovate"><img src="/static/images/lottovate/lottovate-icon.png" alt="Lottovate app icon" width="1024" height="1024" loading="lazy" decoding="async"><div class="product-demo__heading"><span>Lottery analysis workspace</span><strong id="demo-lotto-title">Organize picks. Explore recorded results.</strong><small>Use prediction-assistance tools without treating any number as a promise.</small></div></div>
       <div class="lottery-display" aria-label="Decorative lottery balls moving through an illustrative scan"><div class="lottery-display__grid" aria-hidden="true"></div><div class="lottery-ball lottery-ball--one" aria-hidden="true">7</div><div class="lottery-ball lottery-ball--two" aria-hidden="true">0</div><div class="lottery-ball lottery-ball--three" aria-hidden="true">3</div><div class="lottery-ball lottery-ball--four" aria-hidden="true">9</div><div class="lottery-display__scan" aria-hidden="true"></div><p class="lottery-display__status">ILLUSTRATIVE NUMBER EXPLORATION · INVITATION CLOSED</p></div>
       <div class="demo-tabs" role="group" aria-label="Lottovate membership level"><button type="button" data-demo-choice="freemium" aria-pressed="true">Freemium</button><button type="button" data-demo-choice="premium" aria-pressed="false">Premium</button></div>
-      <div class="membership-demo__panel" data-membership-panel><div class="membership-demo__summary"><b>Six daily prediction lanes</b><span>Midday and evening · 3D, 4D and 5D</span></div><ul><li>Regular daily predictions</li><li>Favorites, with sign-in for syncing</li><li>Recorded results and number exploration</li></ul></div><p class="demo-readout" data-demo-output aria-live="polite">Start with daily regular predictions and keep favorite numbers together.</p><small>Predictions and historical patterns do not guarantee future results.</small>
+      <div class="membership-demo__panel" data-membership-panel><div class="membership-demo__summary"><b>Daily 3 and Daily 4 prediction lanes</b><span>Midday and evening · 3D and 4D</span></div><ul><li>Regular daily predictions</li><li>Favorites, with sign-in for syncing</li><li>Recorded results and number exploration</li></ul></div><p class="demo-readout" data-demo-output aria-live="polite">Start with daily regular predictions and keep favorite numbers together.</p><small>Predictions and historical patterns do not guarantee future results.</small>
     </section>`,
     sportfolio: `<section class="product-demo product-demo--sportfolio" data-product-demo="sportfolio" aria-labelledby="demo-sport-title">
       <div class="product-identity product-identity--sportfolio"><img src="/static/images/sportfolio/sportfolio-approved-master.webp" alt="Sportfolio approved artwork featuring its full athlete and stadium composition" width="1254" height="1254" loading="lazy" decoding="async"><div class="product-demo__heading"><span>Baseball field test</span><strong id="demo-sport-title">Record, compare and verify the game.</strong><small>The first live implementation connects game state to a persistent athlete record.</small></div></div>
@@ -127,7 +130,7 @@ function renderProduct({ focus = false } = {}) {
     <div class="product-focus__actions">${product.actions.map((action) => actionMarkup(action, product)).join("")}</div>
     <details class="dossier" ${new URLSearchParams(location.search).get("details") === "1" ? "open" : ""}>
       <summary><span><span class="dossier-label">See how it works</span><br>Features and availability</span></summary>
-      <div class="dossier__body"><p><strong>Available now:</strong> ${escapeHtml(product.status)}.</p><ul>${product.features.map((feature) => `<li>${escapeHtml(feature)}</li>`).join("")}</ul></div>
+      <div class="dossier__body"><p><strong>Current status:</strong> ${escapeHtml(product.status)}.</p><ul>${product.features.map((feature) => `<li>${escapeHtml(feature)}</li>`).join("")}</ul></div>
     </details>
     ${product.note ? `<p class="product-focus__note">${escapeHtml(product.note)}</p>` : ""}
     ${isChase ? `<p class="product-focus__note"><strong>Available on the Apple App Store.</strong></p>` : ""}

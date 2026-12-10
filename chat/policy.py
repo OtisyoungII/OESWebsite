@@ -73,6 +73,7 @@ SYSTEM_IDENTITY += "\n" + POP_CULTURE_POLICY
 # ChaseInGreen: Apple listing and the homepage Free/Gold presentation.
 # Sportfolio: homepage baseball field-test and scoring demonstration.
 CHASE_APP_STORE = 'https://apps.apple.com/us/app/chaseingreen/id6770096789'
+CHASE_TESTFLIGHT = 'https://testflight.apple.com/join/nPjjyDSf'
 SPORTFOLIO_FIELD_TEST = 'https://sportfolio.otisexecutionsystems.com/'
 RUSH_NAME = r'rush\s*(?:&|and|or)\s*risk'
 PRODUCT_OVERVIEWS = {
@@ -84,17 +85,30 @@ PRODUCT_OVERVIEWS = {
         'ChaseInGreen helps traders review market context, plan risk and log trades. '
         'Free covers essential context and planning. Gold adds AI market analysis, '
         'alerts and deeper planning tools. It is not a brokerage, exchange or wallet. '
-        f'Get it on the App Store: {CHASE_APP_STORE}'
+        f'Get the production app on the App Store: {CHASE_APP_STORE}. '
+        f'A separate public TestFlight beta invitation is available: {CHASE_TESTFLIGHT}'
     ),
     'sportfolio': (
         'Sportfolio is an OES multi-sport platform for teams and leagues. Baseball is the '
         'first sport in field testing, with rosters, live scoring and independent '
         'scorekeeping to help corroborate game stats and build lasting player records. '
-        f'Try the web field test on Android or desktop: {SPORTFOLIO_FIELD_TEST}'
+        f'The live OES-domain web field test is at {SPORTFOLIO_FIELD_TEST} '
+        'No public iOS TestFlight invitation has been verified.'
     ),
     'lottovate': (
-        'Lottovate is an iOS lottery assistant. Its TestFlight invitation is closed '
-        'to new testers. It does not guarantee any number or outcome.'
+        'Lottovate is an iOS lottery assistant for Michigan Daily 3 and Daily 4 '
+        'history, prediction assistance, favorites and Easy Picks. Its TestFlight '
+        'invitation is closed to new testers. It does not guarantee any outcome.'
+    ),
+    'scout': (
+        'Scout is an OES software operations product in private development. '
+        'It organizes project information, evidence review and human decision checkpoints. '
+        'There is no public app, beta invitation or administrative access for visitors.'
+    ),
+    'eyeball': (
+        'Eyeball is the interactive WebGL guide on the OES website. Visitors can chat '
+        'about public OES products, services and technology at /#eyeball. '
+        'It does not have private account or administrative access.'
     ),
 }
 
@@ -114,6 +128,8 @@ def approved_rush_and_risk_answer(message):
 
 def approved_product_overview(message):
     """Only serve approved copy for a standalone product overview request."""
+    if re.fullmatch(r"\s*(?:what is|what['’]?s|tell me about)\s+(?:oes|otis execution systems)[?!.\s]*", message, re.I):
+        return PUBLIC_FACTS['company_overview'] + ' Explore the portfolio at /products.'
     if re.fullmatch(
         r"\s*(?:what does (?:oes )?joining nvidia inception mean(?: for oes)?"
         r"|what is oes(?:['’]s)? nvidia inception membership"
@@ -136,27 +152,27 @@ def approved_product_overview(message):
     ):
         return PRODUCT_OVERVIEWS['lottovate']
     match = re.fullmatch(
-        r"\s*(?:what is|what['’]?s|tell me about)\s+(chaseingreen|sportfolio|lottovate)[?!.\s]*",
+        r"\s*(?:what is|what['’]?s|tell me about)\s+(chaseingreen|sportfolio|lottovate|scout|eyeball)[?!.\s]*",
         message, re.I)
     return PRODUCT_OVERVIEWS.get(match[1].lower()) if match else None
 
 
 PUBLIC_CONTEXT = f"""Approved public OES facts:
 Company: Otis Execution Systems LLC, Detroit, Michigan.
-Eyeball is represented by the animated OES Core on the public website.
+Eyeball is represented by the interactive WebGL character in the opening cinematic.
 Contact: info@otisexecutionsystems.com. Privacy: /privacy.
 Sections: /products, /technology, /business-solutions, /#about, /#contact, /#eyeball.
-ChaseInGreen: trading companion, Free and Gold, on the App Store: {CHASE_APP_STORE}
-ChaseInGreen community, FlareUp Profits: https://discord.gg/YjKFkdnj3
-Lottovate is an iOS lottery assistant. Its TestFlight invitation is closed to
-new testers; no number or outcome is guaranteed.
-Lottovate community, Lottovate_MI Server: https://discord.gg/pf6sAYD33
-Sportfolio is an OES multi-sport platform in baseball field testing: {SPORTFOLIO_FIELD_TEST}
-Rush or Risk TestFlight beta, release pending: {rush_and_risk.TESTFLIGHT}
-Drinks With Friendz is a client project developed by OES, now on the App Store:
-https://apps.apple.com/us/app/drinks-with-friendz/id6803617345
-Drinks With Friendz website: https://drinkswithfriendz.com/
-OES develops intelligent software: apps, APIs, data systems, AI, trading and sports technology.
+ChaseInGreen: trading companion on App Store; separate public TestFlight beta.
+FlareUp Profits community: https://discord.gg/YjKFkdnj3
+Lottovate: lottery assistant; TestFlight invitation closed to new testers.
+Lottovate_MI Server community: https://discord.gg/pf6sAYD33
+Sportfolio: live OES-domain web field test; no verified public iOS invitation.
+Sportfolio web: {SPORTFOLIO_FIELD_TEST}
+Rush or Risk: TestFlight beta; Game Center competition planned for release.
+Scout: private OES development; no public access.
+Eyeball: live public OES guide; no private account or admin access.
+Drinks With Friendz: client app, not an OES-owned product.
+OES builds apps, APIs, data systems, AI, trading and sports technology.
 """
 
 SERIOUS_INSTRUCTION = """This conversation concerns a serious public topic.
@@ -184,16 +200,21 @@ PUBLIC_FACTS = {
     'nvidia_computing': 'NVIDIA accelerated computing uses GPUs to process many operations in parallel, including AI workloads. OES is exploring NVIDIA technology as it expands its engineering capabilities; this is not a claim of a deployed NVIDIA-powered production system.',
     'jensen_huang': 'Jensen Huang co-founded NVIDIA in 1993 and helped shape its work in GPU computing and AI.',
     'eyeball_origin': 'Eyeball is OES’s public AI guide. Its early development used NVIDIA GPU-powered hardware. Eyeball is built and operated by OES, not NVIDIA.',
-    'technology_roadmap': 'OES is transitioning its infrastructure to AWS. NVIDIA GPU technology and Nemotron are under evaluation; quantum computing is research. These are development directions, not claims of deployed capabilities. See /technology.',
+    'technology_roadmap': 'The OES public website and Eyeball service run on AWS. Other OES products have separate migration timelines. NVIDIA GPU technology and Nemotron are under evaluation; quantum computing is research. These are not claims of deployed NVIDIA or quantum production capabilities. See /technology.',
     'navigation': 'Visit /products, /technology, /business-solutions, /#about, /#contact, or /#eyeball.',
     'services': 'OES develops intelligent applications, immersive websites, interactive product experiences, APIs, data systems, and advanced software solutions. Visit /business-solutions or contact info@otisexecutionsystems.com.',
+    'portfolio': 'OES products include ChaseInGreen (App Store and TestFlight beta), Lottovate (testing invitation closed), Sportfolio (live web field test; no public iOS beta link), Rush or Risk (TestFlight beta), Eyeball (live on this website), and Scout (private development). Drinks With Friendz is client work, not an OES-owned product. See /products.',
     'chaseingreen': PRODUCT_OVERVIEWS['chaseingreen'],
+    'chaseingreen_beta': f'ChaseInGreen has a separate TestFlight beta invitation: {CHASE_TESTFLIGHT}. The production app is available on the App Store: {CHASE_APP_STORE}.',
     'chaseingreen_community': 'FlareUp Profits community: https://discord.gg/YjKFkdnj3.',
     'chaseingreen_boundary': 'ChaseInGreen is not a brokerage, exchange, wallet, or financial institution.',
     'lottovate': 'Lottovate is an iOS lottery assistant. Its TestFlight invitation is closed to new testers. Lottovate_MI Server community: https://discord.gg/pf6sAYD33.',
     'lottovate_boundary': 'Lottovate does not guarantee any number or outcome.',
     'sportfolio': PRODUCT_OVERVIEWS['sportfolio'],
-    'eyeball': 'Eyeball guides public product discovery at /#eyeball.',
+    'sportfolio_ios': 'Sportfolio has a live web field test. No public iOS TestFlight invitation has been verified.',
+    'rush_and_risk': PRODUCT_OVERVIEWS['rush_and_risk'],
+    'scout': PRODUCT_OVERVIEWS['scout'],
+    'eyeball': PRODUCT_OVERVIEWS['eyeball'],
     'drinks_with_friendz': 'OES developed the client iOS app Drinks With Friendz, now on the App Store: https://apps.apple.com/us/app/drinks-with-friendz/id6803617345. Visit https://drinkswithfriendz.com/.',
     'contact': 'Contact OES at info@otisexecutionsystems.com for confirmed information.',
 }
@@ -206,9 +227,25 @@ def public_facts_for(message):
         return {key: PUBLIC_FACTS[key] for key in
                 ('inception', 'nvidia_computing', 'jensen_huang', 'eyeball_origin',
                  'technology_roadmap', 'navigation', 'eyeball', 'services', 'contact')}
-    return {key: value for key, value in PUBLIC_FACTS.items()
-            if key not in ('inception', 'nvidia_computing', 'jensen_huang', 'eyeball_origin',
-                           'technology_roadmap', 'navigation', 'eyeball')}
+    selected = {'company_overview', 'portfolio', 'services', 'contact'}
+    product_terms = {
+        'chaseingreen': r'\bchasein?green\b',
+        'lottovate': r'\blottovate\b',
+        'sportfolio': r'\bsportfolio\b',
+        'scout': r'\bscout\b',
+        'drinks_with_friendz': r'\bdrinks\s+with\s+friendz\b',
+    }
+    for key, pattern in product_terms.items():
+        if re.search(pattern, message, re.I):
+            selected.add(key)
+    if re.search(r'\btestflight|\bbeta\b', message, re.I):
+        if 'chaseingreen' in selected:
+            selected.add('chaseingreen_beta')
+        if 'sportfolio' in selected:
+            selected.add('sportfolio_ios')
+    if re.search(r'\bcommunit(?:y|ies)|discord\b', message, re.I):
+        selected.update(('chaseingreen_community', 'lottovate'))
+    return {key: value for key, value in PUBLIC_FACTS.items() if key in selected}
 
 
 # Serious answers use selection, never model-authored assertions. This deliberately

@@ -12,7 +12,7 @@ init_product_intelligence(app)
 # Public website freshness and product endpoints live here so templates do not
 # duplicate release-sensitive values.
 app.config.update(
-    SITE_STATUS_UPDATED="September 2026",
+    SITE_STATUS_UPDATED="December 2026",
     OPENAI_ADS_PIXEL_ID=os.environ.get("OPENAI_ADS_PIXEL_ID", "").strip(),
     SPORTFOLIO_WEB_URL="https://sportfolio.otisexecutionsystems.com/",
 )
@@ -57,6 +57,12 @@ def home():
         'rush-and-risk': ('rush-and-risk', 'Rush or Risk game artwork',
                           'Rush or Risk | Otis Execution Systems',
                           'Explore OES’s Detroit-inspired arcade game and TestFlight beta.'),
+        'scout': ('oes', 'Otis Execution Systems logo',
+                  'Scout | Otis Execution Systems',
+                  'Explore Scout, an OES software operations product in private development.'),
+        'eyeball': ('oes', 'Otis Execution Systems logo',
+                    'Eyeball | Otis Execution Systems',
+                    'Meet the interactive OES guide and ask about public products and services.'),
     }.get(product)
     client_work = request.args.get('client', '') == 'drinks-with-friendz'
     if client_work:

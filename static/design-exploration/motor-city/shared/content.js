@@ -12,9 +12,10 @@ export const oesContent = Object.freeze({
     {
       id: "chaseingreen", name: "ChaseInGreen", category: "Trading Companion Platform", status: "Available on the App Store",
       description: "ChaseInGreen is an OES-built trading companion on the App Store. Review market context, plan risk and keep a trade journal. It is not a brokerage, exchange, wallet or financial institution.",
-      features: ["Technical-analysis-driven dashboards and market state", "Position sizing, stop-loss and take-profit workflows", "Profit-protection and give-back planning tools", "Trade journaling, grouped P&L and account management", "Broker integrations, alerts and ongoing behavior analysis"],
+      features: ["Watchlists, charts and market context", "Position sizing and risk planning", "Trade logging and account tracking", "Trade alerts and review tools", "Free access with an optional Gold subscription"],
       actions: [
         { label: "Download on the App Store", href: "https://apps.apple.com/us/app/chaseingreen/id6770096789" },
+        { label: "Join the TestFlight beta", href: "https://testflight.apple.com/join/nPjjyDSf" },
         { label: "Join ChaseInGreen Discord", href: "https://discord.gg/YjKFkdnj3" },
         { label: "ChaseInGreen Privacy Policy", href: "/privacy" }
       ],
@@ -22,25 +23,37 @@ export const oesContent = Object.freeze({
     },
     {
       id: "lottovate", name: "Lottovate", category: "Lottery Analytics", status: "TestFlight invitation closed to new testers",
-      description: "Explore Michigan Daily 3 and Daily 4 results, compare historical patterns and keep personal picks organized in one iPhone app. No number or outcome is guaranteed.",
-      features: ["Michigan Daily 3 and Daily 4 prediction lanes", "Result ingestion and historical-result handling", "Personal number tracking and Easy Picks", "Wager and winnings organization", "Expansion work for additional games, including Daily 5"],
+      description: "Explore Michigan Daily 3 and Daily 4 results, review prediction assistance and keep personal picks organized in one iPhone app. No number or outcome is guaranteed.",
+      features: ["Michigan Daily 3 and Daily 4 result history", "Prediction assistance and historical patterns", "Personal number tracking and Easy Picks", "Favorites and winnings organization"],
       actions: [
         { label: "Join Lottovate Discord", href: "https://discord.gg/pf6sAYD33" }
       ]
     },
     {
-      id: "sportfolio", name: "Sportfolio", category: "Multi-Sport Athlete Platform", status: "Active Field Testing",
+      id: "sportfolio", name: "Sportfolio", category: "Multi-Sport Athlete Platform", status: "Live web field test",
       tagline: "Live sports. Verified stats. One athlete identity.",
       description: "Follow the story behind an athlete’s performance—from live game observations to source-aware stats and a lasting player record. Baseball is the first active field test.",
-      features: ["Persistent athlete, team, league and season identity", "Mobile-first live scoring, lineups and pitch counts", "Independent team scoring and discrepancy review", "Verified officials, stat verification and audit history", "Media and future recruiting workflows"],
-      actions: [{ label: "Try Sportfolio Web — URL Pending", disabled: true }, { label: "iOS TestFlight — Coming Soon", disabled: true }],
-      note: "On Android? You can join Sportfolio testing through the web app while native mobile support continues to expand."
+      features: ["Athlete, team, league and season records", "Baseball game-day lineups, live scoring and pitch counts", "Independent scorekeeping and discrepancy review", "Source-aware observations and audit history", "Team and scoped conversations with explicit access"],
+      actions: [{ label: "Open Sportfolio Web", href: "https://sportfolio.otisexecutionsystems.com/" }, { label: "iOS TestFlight — No public invitation", disabled: true }],
+      note: "The web field test is live on the OES domain. No public iOS TestFlight invitation has been verified; native testing is not an open public beta."
     },
     {
       id: "rush-and-risk", name: "Rush or Risk", category: "Arcade Game", status: "TestFlight beta · Release pending",
       description: "Catch falling records through a 20-level campaign, then unlock Endless Mode. Shield and Slow Motion power-ups help against wind, birds, and earthquakes.",
       features: ["20-level campaign and Endless Mode", "Shield and Slow Motion power-ups", "Wind, bird and earthquake hazards", "Seven achievements and planned Game Center competition"],
       actions: [{ label: "Explore Rush or Risk", href: "/rush-or-risk" }]
+    },
+    {
+      id: "scout", name: "Scout", category: "Software Operations", status: "Private development",
+      description: "Scout helps OES organize software projects, review evidence and keep human decisions in control. It is not available as a public app or service.",
+      features: ["Project and application catalog", "Evidence-backed review workflows", "Human approval checkpoints", "Private development access only"],
+      actions: [{ label: "Discuss an OES project", href: "mailto:info@otisexecutionsystems.com?subject=OES%20project%20inquiry" }]
+    },
+    {
+      id: "eyeball", name: "Eyeball", category: "Interactive AI Guide", status: "Live on this website",
+      description: "Meet OES's interactive visual guide and ask about public OES products, services and technology on this website.",
+      features: ["Interactive WebGL presence", "Live conversational answers", "Public OES product guidance", "No private account access"],
+      actions: [{ label: "Meet Eyeball", href: "/#eyeball" }, { label: "Explore the technology", href: "/technology" }]
     },
     {
       id: "drinkswithfriendz", name: "Drinks With Friendz", category: "Client application developed by OES", status: "Available on the App Store",

@@ -5,7 +5,7 @@ import math
 
 CONTEXT_VALUES = {
     'section': {'home', 'products', 'client-work', 'services', 'government', 'community', 'research', 'about', 'contact'},
-    'project': {'chaseingreen', 'lottovate', 'drinkswithfriendz'},
+    'project': {'chaseingreen', 'lottovate', 'sportfolio', 'rush-and-risk', 'scout', 'eyeball', 'drinkswithfriendz'},
     'device': {'desktop', 'tablet', 'mobile'},
     'interaction_mode': {'pointer', 'touch', 'keyboard'},
 }

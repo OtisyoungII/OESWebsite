@@ -293,16 +293,16 @@ class ChatTests(unittest.TestCase):
     def test_public_context_includes_all_demonstrated_products(self):
         self.post({'message':'What is Drinks With Friendz?'}).get_data()
         instruction = self.provider.calls[0][0]['content']
-        self.assertIn('Drinks With Friendz is a client project developed by OES', instruction)
-        self.assertIn('Sportfolio is an OES multi-sport platform', instruction)
-        self.assertIn('https://sportfolio.otisexecutionsystems.com/', instruction)
-        self.assertIn('OES develops intelligent software', instruction)
+        self.assertIn('Drinks With Friendz: client app, not an OES-owned product', instruction)
+        self.assertIn('Sportfolio: live OES-domain web field test', instruction)
+        self.assertIn('Scout: private OES development', instruction)
+        self.assertIn('OES builds apps, APIs, data systems', instruction)
 
     def test_public_context_includes_official_product_communities(self):
         self.post({'message':'Where are the product communities?'}).get_data()
         instruction = self.provider.calls[0][0]['content']
-        self.assertIn('FlareUp Profits: https://discord.gg/YjKFkdnj3', instruction)
-        self.assertIn('Lottovate_MI Server: https://discord.gg/pf6sAYD33', instruction)
+        self.assertIn('FlareUp Profits community: https://discord.gg/YjKFkdnj3', instruction)
+        self.assertIn('Lottovate_MI Server community: https://discord.gg/pf6sAYD33', instruction)
 
     def test_product_cards_include_safe_accessible_discord_links(self):
         from app import app

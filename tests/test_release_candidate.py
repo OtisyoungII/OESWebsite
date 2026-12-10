@@ -47,9 +47,11 @@ def test_public_knowledge_status_and_confidentiality():
     text = ' '.join(PUBLIC_FACTS.values()).lower()
     for expected in ('nvidia inception', 'jensen huang', 'aws', 'nemotron', 'quantum'):
         assert expected in text
-    for private in ('auto trader', 'scout', 'broker integration', 'razer blade',
+    for private in ('auto trader', 'broker integration', 'razer blade',
                     'internal financial'):
         assert private not in text
+    assert 'private development' in PUBLIC_FACTS['scout']
+    assert 'no public app' in PUBLIC_FACTS['scout'].lower()
     assert 'endorsement' in PUBLIC_FACTS['inception']
     assert 'under evaluation' in PUBLIC_FACTS['technology_roadmap']
 
