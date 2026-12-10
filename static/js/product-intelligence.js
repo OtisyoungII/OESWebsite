@@ -5,7 +5,7 @@ const events = new Set([
     'web_app_link_activated', 'contact_action_activated',
     'eyeball_clarification_rephrase'
 ]);
-const products = new Set(['chaseingreen', 'lottovate', 'sportfolio', 'drinkswithfriendz']);
+const products = new Set(['chaseingreen', 'lottovate', 'sportfolio', 'rush-and-risk', 'scout', 'eyeball', 'drinkswithfriendz']);
 const languages = new Set(['en', 'es', 'fr', 'ar', 'zh-CN']);
 const clarificationReasons = new Set(['ambiguous_typo', 'high_impact_ambiguity', 'low_confidence']);
 
