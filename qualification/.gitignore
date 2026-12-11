@@ -1,0 +1,5 @@
+run*.json
+*.log
+screenshots/
+telemetry/
+__pycache__/
