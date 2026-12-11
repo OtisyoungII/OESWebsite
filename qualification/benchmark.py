@@ -78,16 +78,17 @@ def main():
     cases = []
     for concurrency in config["concurrency"]:
         for repeat in range(config["repeats"]):
-            with concurrent.futures.ThreadPoolExecutor(max_workers=concurrency) as pool:
-                futures = [pool.submit(run_one, config, p, endpoint)
-                           for p in config["prompts"][:concurrency]]
-                for index, future in enumerate(futures):
-                    try:
-                        result = future.result()
-                    except Exception as exc:
-                        result = {"ok": False, "error": type(exc).__name__ + ": " + str(exc)}
-                    cases.append({"concurrency": concurrency, "repeat": repeat,
-                                  "prompt_index": index, **result})
+            for offset in range(0, len(config["prompts"]), concurrency):
+                batch = config["prompts"][offset:offset + concurrency]
+                with concurrent.futures.ThreadPoolExecutor(max_workers=concurrency) as pool:
+                    futures = [pool.submit(run_one, config, p, endpoint) for p in batch]
+                    for index, future in enumerate(futures):
+                        try:
+                            result = future.result()
+                        except Exception as exc:
+                            result = {"ok": False, "error": type(exc).__name__ + ": " + str(exc)}
+                        cases.append({"concurrency": concurrency, "repeat": repeat,
+                                      "prompt_index": offset + index, **result})
     report = {"provider": config["provider"], "model": config["model"],
               "context_length": config["context_length"], "cases": cases}
     pathlib.Path(args.output).write_text(json.dumps(report, indent=2), encoding="utf-8")
