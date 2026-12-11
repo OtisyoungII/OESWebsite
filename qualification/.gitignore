@@ -3,3 +3,4 @@ run*.json
 screenshots/
 telemetry/
 __pycache__/
+QUALIFICATION.md
