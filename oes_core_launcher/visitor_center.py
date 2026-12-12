@@ -1,5 +1,5 @@
 """Owner-only Visitor Intelligence tab in the existing local OES Core UI."""
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 import tkinter as tk
 from tkinter import ttk
 
@@ -87,7 +87,7 @@ class VisitorCenter(ttk.Frame):
               if key.startswith('situation_classified:interaction_kind:')])
         group('Network activity and business leads', [('Visitor network, business intent and leads', 'Collection disabled')])
         group('Infrastructure', [('AWS costs and model tokens', 'No verified feed')])
-        self.days = data['days'][-30:]
+        self.days = data['days']
         self.draw(self.days)
 
     def copy_report(self):
@@ -103,14 +103,18 @@ class VisitorCenter(ttk.Frame):
     def draw(self, days):
         self.chart.delete('all')
         self.chart.create_text(12, 12, anchor='nw', fill='#d0e2f3',
-                               text='Website session starts · latest 30 recorded UTC dates in range')
+                               text='Website session starts · latest 30 UTC days with data. Gaps are unobserved')
         if not days:
             return
         width = max(300, self.chart.winfo_width(), self.winfo_width())
-        stride = (width - 30) / len(days)
-        peak = max(value for _, value in days)
-        for index, (day, count) in enumerate(days):
-            x = 14 + stride * index
+        last_day = date.fromisoformat(days[-1][0])
+        days = [(day, count, (last_day - date.fromisoformat(day)).days)
+                for day, count in days if (last_day - date.fromisoformat(day)).days < 30]
+        span = days[0][2] + 1
+        stride = (width - 48) / span
+        peak = max(value for _, value, _ in days)
+        for index, (day, count, days_ago) in enumerate(days):
+            x = 14 + stride * (span - 1 - days_ago)
             self.chart.create_rectangle(x, 88 - 55 * count / max(1, peak),
                                         x + stride * .74, 88, fill='#64c3a1', outline='')
             if index in (0, len(days) - 1):
