@@ -25,6 +25,7 @@ jobs:
               Path('templates/index.html'),
               Path('templates/products.html'),
               Path('static/design-exploration/motor-city/shared/content.js'),
+              Path('static/design-exploration/motor-city/concept-d/concept.js'),
           ]
           url = 'https://testflight.apple.com/join/CD35ByXj'
           for file in files:
@@ -50,10 +51,10 @@ jobs:
           COPY --chown=10001:10001 templates/index.html /app/templates/index.html
           COPY --chown=10001:10001 templates/products.html /app/templates/products.html
           COPY --chown=10001:10001 static/design-exploration/motor-city/shared/content.js /app/static/design-exploration/motor-city/shared/content.js
-          RUN chmod a-w /app/templates/index.html /app/templates/products.html /app/static/design-exploration/motor-city/shared/content.js
+          COPY --chown=10001:10001 static/design-exploration/motor-city/concept-d/concept.js /app/static/design-exploration/motor-city/concept-d/concept.js
+          RUN chmod a-w /app/templates/index.html /app/templates/products.html /app/static/design-exploration/motor-city/shared/content.js /app/static/design-exploration/motor-city/concept-d/concept.js
           USER 10001:10001
           DOCKERFILE
           tag="lottovate-link-${GITHUB_SHA::12}"
           docker build --build-arg REPOSITORY="$REPOSITORY" --build-arg BASE_DIGEST="$BASE_DIGEST" -f Dockerfile.lottovate-link -t "$REPOSITORY:$tag" .
           docker push "$REPOSITORY:$tag"
-          aws ecr describe-images --repository-name oes-production-oeswebsite --image-ids imageTag="$tag" --query 'imageDetails[0].imageDigest' --output text
