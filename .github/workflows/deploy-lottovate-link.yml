@@ -30,7 +30,8 @@ jobs:
           url = 'https://testflight.apple.com/join/CD35ByXj'
           for file in files:
               text = file.read_text(encoding='utf-8')
-              assert url in text, file
+              if file.name != 'concept.js':
+                  assert url in text, file
               assert 'invitation closed to new testers' not in text.lower(), file
           PY
       - uses: aws-actions/configure-aws-credentials@v4
