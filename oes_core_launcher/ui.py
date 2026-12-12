@@ -63,6 +63,9 @@ class LauncherUI:
             self.notebook.add(frame, text=name)
         for tab in ('Overview', 'Eyeball', 'Health'):
             self._build_metrics_tab(tab, TAB_METRICS[tab])
+        from .visitor_center import VisitorCenter
+        self.visitor_center = VisitorCenter(self.notebook, self.telemetry)
+        self.notebook.add(self.visitor_center, text='Visitor Intelligence')
         self.activity = self._build_event_tree(self.tabs['Activity'])
         self.audit = self._build_event_tree(self.tabs['Audit'])
         controls = tk.Frame(self.root)
@@ -127,8 +130,11 @@ class LauncherUI:
         return self.notebook.tab(selected, 'text') if selected else 'Overview'
 
     def copy_tab(self):
-        if self.current_view:
-            copy_text(self.root, format_tab(self.current_view, self._selected_tab()))
+        tab = self._selected_tab()
+        if tab == 'Visitor Intelligence':
+            self.visitor_center.copy_report()
+        elif self.current_view:
+            copy_text(self.root, format_tab(self.current_view, tab))
 
     def copy_diagnostics(self):
         if self.current_view:
