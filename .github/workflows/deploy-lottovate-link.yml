@@ -1,0 +1,59 @@
+name: Build Lottovate link correction
+
+on:
+  push:
+    branches:
+      - feature/nvidia-inception-era
+    paths:
+      - .github/workflows/deploy-lottovate-link.yml
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify corrected Lottovate link
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          files = [
+              Path('templates/index.html'),
+              Path('templates/products.html'),
+              Path('static/design-exploration/motor-city/shared/content.js'),
+          ]
+          url = 'https://testflight.apple.com/join/CD35ByXj'
+          for file in files:
+              text = file.read_text(encoding='utf-8')
+              assert url in text, file
+              assert 'invitation closed to new testers' not in text.lower(), file
+          PY
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::475293361338:role/OesProductionOeswebsiteApp-GitHubDeployRoleED73FD64-BADYFikQ1mIB
+          aws-region: us-east-2
+      - uses: aws-actions/amazon-ecr-login@v2
+      - name: Build and push minimal overlay image
+        env:
+          REPOSITORY: 475293361338.dkr.ecr.us-east-2.amazonaws.com/oes-production-oeswebsite
+          BASE_DIGEST: sha256:f6e6b9083ae33501571e5406731e050506b1543f67d12107e9b69bf54d3de806
+        run: |
+          cat > Dockerfile.lottovate-link <<'DOCKERFILE'
+          ARG REPOSITORY
+          ARG BASE_DIGEST
+          FROM ${REPOSITORY}@${BASE_DIGEST}
+          USER root
+          COPY --chown=10001:10001 templates/index.html /app/templates/index.html
+          COPY --chown=10001:10001 templates/products.html /app/templates/products.html
+          COPY --chown=10001:10001 static/design-exploration/motor-city/shared/content.js /app/static/design-exploration/motor-city/shared/content.js
+          RUN chmod a-w /app/templates/index.html /app/templates/products.html /app/static/design-exploration/motor-city/shared/content.js
+          USER 10001:10001
+          DOCKERFILE
+          tag="lottovate-link-${GITHUB_SHA::12}"
+          docker build --build-arg REPOSITORY="$REPOSITORY" --build-arg BASE_DIGEST="$BASE_DIGEST" -f Dockerfile.lottovate-link -t "$REPOSITORY:$tag" .
+          docker push "$REPOSITORY:$tag"
+          aws ecr describe-images --repository-name oes-production-oeswebsite --image-ids imageTag="$tag" --query 'imageDetails[0].imageDigest' --output text
