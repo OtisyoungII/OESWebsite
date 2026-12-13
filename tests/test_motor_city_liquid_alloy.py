@@ -10,6 +10,7 @@ class MotorCityLiquidAlloyReleaseTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.template = (ROOT / "templates" / "index.html").read_text(encoding="utf-8")
+        cls.cinematic = (ROOT / "templates" / "partials" / "inception_cinematic.html").read_text(encoding="utf-8")
         cls.css = (CONCEPT / "concept.css").read_text(encoding="utf-8")
         cls.refinement = (CONCEPT / "refinement.css").read_text(encoding="utf-8")
         cls.concept = (CONCEPT / "concept.js").read_text(encoding="utf-8")
@@ -20,13 +21,14 @@ class MotorCityLiquidAlloyReleaseTests(unittest.TestCase):
             encoding="utf-8")
 
     def test_homepage_uses_liquid_alloy_with_original_eyeball(self):
+        source = self.template + self.cinematic
         for required in (
             "product-system", 'id="client-work"', "public-sector",
             'include "partials/eyeball_chat.html"', "data-product-counter",
             "liquid-alloy-app.js", "data-oes-core", "data-oes-core-stage",
             "oes-core__surface", "Open OES Eyeball Chat", "hero-scene.css",
         ):
-            self.assertIn(required, self.template)
+            self.assertIn(required, source)
         for initializer in (
             "initializeEyeballChat", "initializeProductIntelligence",
             "initializeSectionAwareness", "initializeOESCore", "initializeOESCore3D",
@@ -97,16 +99,21 @@ class MotorCityLiquidAlloyReleaseTests(unittest.TestCase):
         self.assertIn("partials/dwf_logo_showcase.html", self.template)
         self.assertIn("css/dwf-logo.css", self.template)
 
-    def test_original_eyeball_opens_in_hero_and_companion_is_not_encounter_gated(self):
+    def test_original_eyeball_opens_in_cinematic_hero_and_companion_is_not_encounter_gated(self):
         companion = (ROOT / "static" / "js" / "oes-core-companion.js").read_text(
             encoding="utf-8")
-        self.assertEqual(self.template.count("data-oes-core-stage"), 1)
-        self.assertIn('id="eyeball"', self.template)
-        self.assertIn("Meet Eyeball — your guide to OES.", self.template)
+        self.assertEqual(self.cinematic.count("data-oes-core-stage"), 1)
+        self.assertIn('id="eyeball"', self.cinematic)
+        self.assertIn("The future we didn't wait to build.", self.cinematic)
         self.assertLess(
-            self.template.index("data-oes-core-stage"),
+            self.template.index('include "partials/inception_cinematic.html"'),
+            self.template.index('class="hero hero--pulse"'),
+        )
+        self.assertLess(
+            self.template.index('include "partials/inception_cinematic.html"'),
             self.template.index('id="products"'),
         )
+        self.assertNotIn("data-oes-core-stage", self.template)
         self.assertNotIn("eyeball-dock", self.template)
         self.assertNotIn("homeEncountered", companion)
         self.assertIn('"[data-eyeball-hero]"', companion)
@@ -122,13 +129,12 @@ class MotorCityLiquidAlloyReleaseTests(unittest.TestCase):
             self.assertNotIn(rejected, release)
 
     def test_products_client_work_and_destinations_are_preserved(self):
-        source = self.template + self.concept + self.content
+        source = self.template + self.cinematic + self.concept + self.content
         for product in ("chaseingreen", "lottovate", "sportfolio", "drinkswithfriendz"):
             self.assertIn(product, source.lower())
         for destination in (
             "https://apps.apple.com/us/app/chaseingreen/id6770096789",
-            "https://testflight.apple.com/join/CD35ByXj",
-            "https://sportfolio-api-ktd5.onrender.com/",
+            "https://sportfolio.otisexecutionsystems.com/",
             "https://drinkswithfriendz.com/",
             "https://apps.apple.com/us/app/drinks-with-friendz/id6803617345",
             "/privacy", "/drinks-with-friendz/privacy",
@@ -140,6 +146,8 @@ class MotorCityLiquidAlloyReleaseTests(unittest.TestCase):
         self.assertNotIn("https://testflight.apple.com/join/mzknJ42e", source)
         self.assertIn("Available on the App Store", source)
         self.assertIn("Download on the App Store", source)
+        self.assertNotIn("TestFlight invitation closed to new testers", source)
+        self.assertIn("https://testflight.apple.com/join/CD35ByXj", source)
 
     def test_drinks_with_friendz_release_fireworks_are_bounded_and_accessible(self):
         logo = (ROOT / "templates" / "partials" / "dwf_logo_showcase.html").read_text(
@@ -198,7 +206,7 @@ class MotorCityLiquidAlloyReleaseTests(unittest.TestCase):
             self.assertNotIn(forbidden, source)
 
     def test_homepage_copy_is_written_for_visitors(self):
-        source = self.template + self.concept + self.content
+        source = self.template + self.cinematic + self.concept + self.content
         for removed in (
             "precision navigation spine", "verified state", "public destinations",
             "development and technical dossier", "current verified state",
@@ -208,7 +216,7 @@ class MotorCityLiquidAlloyReleaseTests(unittest.TestCase):
             self.assertNotIn(removed, source.lower())
         for visitor_copy in (
             "Explore what", "See how it works", "What can we", "Ready to",
-            "Tell us what you want to build", "Ask about our technology",
+            "Tell us what you want to build", "The future we didn't wait to build.",
         ):
             self.assertIn(visitor_copy, source)
 

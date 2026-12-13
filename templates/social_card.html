@@ -1,0 +1,20 @@
+{% macro social_card(title, description) %}
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="{{ title }}">
+    <meta property="og:description" content="{{ description }}">
+    {% set share_image, share_alt = social_image or ('oes', 'Otis Execution Systems logo') %}
+    {% set share_image_url = social_origin ~ url_for('static', filename='images/social/' ~ share_image ~ '-1200x630.png') %}
+    <meta property="og:url" content="{{ social_url }}">
+    <meta property="og:image" content="{{ share_image_url }}">
+    <meta property="og:image:secure_url" content="{{ share_image_url }}">
+    <meta property="og:image:type" content="image/png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="{{ share_alt }}">
+    <meta property="og:site_name" content="Otis Execution Systems">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="{{ title }}">
+    <meta name="twitter:description" content="{{ description }}">
+    <meta name="twitter:image" content="{{ share_image_url }}">
+    <meta name="twitter:image:alt" content="{{ share_alt }}">
+{% endmacro %}

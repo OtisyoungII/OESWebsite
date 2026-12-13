@@ -267,7 +267,8 @@ class ChatTests(unittest.TestCase):
             ChatEvent('delta', {'text': 'OES could design it around scoring, teams, and schedules.'}),
             ChatEvent('done', {})])
         body = self.post({'message': 'Could OES build a baseball scoring platform?'}).get_data(as_text=True)
-        self.assertIn('could design', body)
+        self.assertIn("can't confirm what OES would build", body)
+        self.assertNotIn('OES could design it around scoring', body)
         instruction = self.provider.calls[0][0]['content'] if self.provider.calls else ''
         # Fake stream replacement does not record; classification is covered directly.
         self.assertNotIn('not in the approved public OES facts', body)
@@ -294,7 +295,7 @@ class ChatTests(unittest.TestCase):
         instruction = self.provider.calls[0][0]['content']
         self.assertIn('Drinks With Friendz is a client project developed by OES', instruction)
         self.assertIn('Sportfolio is an OES multi-sport platform', instruction)
-        self.assertIn('https://sportfolio-api-ktd5.onrender.com/', instruction)
+        self.assertIn('https://sportfolio.otisexecutionsystems.com/', instruction)
         self.assertIn('OES develops intelligent software', instruction)
 
     def test_public_context_includes_official_product_communities(self):
@@ -335,6 +336,31 @@ class ChatTests(unittest.TestCase):
             ChatEvent('done', {})])
         body = self.post({'message': 'What is Drinks With Friendz?'}).get_data(as_text=True)
         self.assertIn(PUBLIC_FACTS['drinks_with_friendz'], body)
+
+    def test_lottovate_testflight_answer_is_deterministic(self):
+        for message in ('What is Lottovate?',
+                        'Is the Lottovate TestFlight invitation open to new testers?'):
+            with self.subTest(message=message):
+                self.provider.calls.clear()
+                body = self.post({'message': message}).get_data(as_text=True)
+                self.assertIn('https://testflight.apple.com/join/CD35ByXj', body)
+                self.assertEqual(self.provider.calls, [])
+
+    def test_lottovate_and_client_project_answer_is_deterministic(self):
+        body = self.post({'message': 'Is the Lottovate TestFlight open to new testers, '
+                         'and is Drinks With Friendz an OES product?'}).get_data(as_text=True)
+        self.assertIn('https://testflight.apple.com/join/CD35ByXj', body)
+        self.assertIn('Drinks With Friendz is a client project', body)
+        self.assertEqual(self.provider.calls, [])
+
+    def test_nvidia_inception_membership_answer_is_deterministic(self):
+        for message in ('What does joining NVIDIA Inception mean for OES?',
+                        'What does OES joining NVIDIA Inception mean?'):
+            with self.subTest(message=message):
+                self.provider.calls.clear()
+                body = self.post({'message': message}).get_data(as_text=True)
+                self.assertIn(PUBLIC_FACTS['inception'], body)
+                self.assertEqual(self.provider.calls, [])
 
     def test_public_fact_selection_omits_untrusted_playful_history(self):
         import json
@@ -419,7 +445,7 @@ class ChatTests(unittest.TestCase):
         client=app.test_client()
         for path in ['/', '/privacy']:
             self.assertEqual(client.get(path).status_code,200)
-        for path, location in [('/chaseingreen','/#products'),('/lottovate','/#products'),('/contact','/#contact')]:
+        for path, location in [('/chaseingreen','/products/chaseingreen'),('/lottovate','/#products'),('/contact','/#contact')]:
             self.assertEqual(client.get(path).location,location)
 
     def test_eyeball_locale_control_preserves_accessibility_contract(self):

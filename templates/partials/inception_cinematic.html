@@ -1,0 +1,42 @@
+<section class="inception-film" id="inception-film" aria-labelledby="inception-title" data-inception-film data-eyeball-hero data-film-phase="opening">
+  <span id="top" aria-hidden="true"></span>
+  <div class="inception-film__world" aria-hidden="true">
+    <div class="inception-film__corridor"></div>
+    <canvas class="inception-film__canvas" data-inception-canvas></canvas>
+    <div class="inception-film__shutter inception-film__shutter--top"></div>
+    <div class="inception-film__shutter inception-film__shutter--bottom"></div>
+  </div>
+  <div class="inception-film__reactor" id="eyeball">
+    <span class="inception-film__reactor-ring" aria-hidden="true"></span>
+    <span class="inception-film__reactor-ring" aria-hidden="true"></span>
+    <div class="oes-core-stage" data-oes-core-stage>
+      <div class="core-orbit core-orbit--outer" aria-hidden="true"></div>
+      <div class="core-orbit core-orbit--middle" aria-hidden="true"></div>
+      <div class="core-orbit core-orbit--inner" aria-hidden="true"></div>
+      <div class="core-data-ring core-data-ring--one" aria-hidden="true"><span>AI</span><span>DATA</span><span>MOBILE</span><span>WEB</span></div>
+      <div class="core-data-ring core-data-ring--two" aria-hidden="true"><span>BUILD</span><span>TEST</span><span>LEARN</span><span>EXECUTE</span></div>
+      <button class="oes-core" type="button" aria-label="Open OES Eyeball Chat" aria-controls="eyeball-chat" aria-expanded="false" aria-haspopup="dialog" data-oes-core>
+        <span class="oes-core__energy" aria-hidden="true"></span>
+        <span class="oes-core__surface oes-core__surface--eye" aria-hidden="true"></span>
+        <span class="oes-core__shine" aria-hidden="true"></span>
+        <span class="oes-core__pulse" aria-hidden="true"></span>
+      </button>
+      <div class="core-shadow" aria-hidden="true"></div>
+      <div class="core-message" aria-live="polite" data-core-message>Move. Touch. Explore.</div>
+    </div>
+  </div>
+  <div class="inception-film__eyeball-intro"><strong>Meet Eyeball</strong><span>The future we didn't wait to build.</span></div>
+  <div class="inception-film__content">
+    <div class="inception-film__topline"><span>OTIS EXECUTION SYSTEMS</span><span>DETROIT / 2026</span></div>
+    <p class="inception-film__prelude">OES joins NVIDIA Inception</p>
+    <h1 id="inception-title"><span class="inception-film__title-line">The future isn't</span><span class="inception-film__title-line">something we wait for.</span><em class="inception-film__title-line">We engineer it.</em></h1>
+    <div class="inception-film__declaration">
+      <span class="inception-film__signal" aria-hidden="true"></span>
+      <div><p class="inception-film__member">OES has joined <strong>NVIDIA Inception.</strong></p><p>A global program supporting innovative AI startups.</p></div>
+    </div>
+    {% if inception_badge %}<img class="inception-film__badge" src="{{ url_for('static', filename=inception_badge) }}" alt="NVIDIA Inception member badge" decoding="async">{% endif %}
+    <div class="inception-film__actions"><a class="inception-film__button" href="{{ url_for('technology') }}">Explore the new era <span aria-hidden="true">↗</span></a><a class="inception-film__text-link" href="#quick-directory">Find a product <span aria-hidden="true">↓</span></a></div>
+    <p class="inception-film__subline">Intelligent applications. Immersive experiences. Technology with a pulse.</p>
+  </div>
+  <div class="inception-film__rail" aria-label="Quick product access"><span>EXPLORE OES</span><a href="#quick-directory">ChaseInGreen</a><a href="#quick-directory">Lottovate</a><a href="#quick-directory">Sportfolio</a><a href="#quick-directory">Rush or Risk</a><a href="#eyeball">Eyeball</a></div>
+</section>

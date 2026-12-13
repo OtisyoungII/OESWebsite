@@ -73,7 +73,7 @@ SYSTEM_IDENTITY += "\n" + POP_CULTURE_POLICY
 # ChaseInGreen: Apple listing and the homepage Free/Gold presentation.
 # Sportfolio: homepage baseball field-test and scoring demonstration.
 CHASE_APP_STORE = 'https://apps.apple.com/us/app/chaseingreen/id6770096789'
-SPORTFOLIO_FIELD_TEST = 'https://sportfolio-api-ktd5.onrender.com/'
+SPORTFOLIO_FIELD_TEST = 'https://sportfolio.otisexecutionsystems.com/'
 RUSH_NAME = r'rush\s*(?:&|and|or)\s*risk'
 PRODUCT_OVERVIEWS = {
     'rush_and_risk': (
@@ -91,6 +91,10 @@ PRODUCT_OVERVIEWS = {
         'first sport in field testing, with rosters, live scoring and independent '
         'scorekeeping to help corroborate game stats and build lasting player records. '
         f'Try the web field test on Android or desktop: {SPORTFOLIO_FIELD_TEST}'
+    ),
+    'lottovate': (
+        'Lottovate is an iOS lottery assistant. Join the public TestFlight beta: '
+        'https://testflight.apple.com/join/CD35ByXj. It does not guarantee any number or outcome.'
     ),
 }
 
@@ -110,8 +114,29 @@ def approved_rush_and_risk_answer(message):
 
 def approved_product_overview(message):
     """Only serve approved copy for a standalone product overview request."""
+    if re.fullmatch(
+        r"\s*(?:what does (?:oes )?joining nvidia inception mean(?: for oes)?"
+        r"|what is oes(?:['’]s)? nvidia inception membership"
+        r"|is oes (?:a )?member of nvidia inception)[?!.\s]*",
+        message, re.I,
+    ):
+        return PUBLIC_FACTS['inception']
+    if (re.fullmatch(
+        r"\s*is (?:the )?lottovate testflight(?: invitation)? open to new testers,? "
+        r"and is drinks with friendz an oes product[?!.\s]*",
+        message, re.I,
+    )):
+        return (PRODUCT_OVERVIEWS['lottovate'] + ' Drinks With Friendz is a client '
+                'project developed by OES, not an OES product.')
+    if re.fullmatch(
+        r"\s*(?:is (?:the )?lottovate(?: testflight invitation| testflight| beta)? "
+        r"(?:open|available|closed)(?: to new testers)?"
+        r"|(?:can|how can) i (?:join|test) lottovate(?: on testflight)?)[?!.\s]*",
+        message, re.I,
+    ):
+        return PRODUCT_OVERVIEWS['lottovate']
     match = re.fullmatch(
-        r"\s*(?:what is|what['’]?s|tell me about)\s+(chaseingreen|sportfolio)[?!.\s]*",
+        r"\s*(?:what is|what['’]?s|tell me about)\s+(chaseingreen|sportfolio|lottovate)[?!.\s]*",
         message, re.I)
     return PRODUCT_OVERVIEWS.get(match[1].lower()) if match else None
 
@@ -120,20 +145,18 @@ PUBLIC_CONTEXT = f"""Approved public OES facts:
 Company: Otis Execution Systems LLC, Detroit, Michigan.
 Eyeball is represented by the animated OES Core on the public website.
 Contact: info@otisexecutionsystems.com. Privacy: /privacy.
-Sections: products, services, government, community, research, about, contact.
+Sections: /products, /technology, /business-solutions, /#about, /#contact, /#eyeball.
 ChaseInGreen: trading companion, Free and Gold, on the App Store: {CHASE_APP_STORE}
 ChaseInGreen community, FlareUp Profits: https://discord.gg/YjKFkdnj3
-Lottovate is a working iOS lottery assistant in active TestFlight testing; no
-number or outcome is guaranteed.
-Lottovate TestFlight: https://testflight.apple.com/join/CD35ByXj
+Lottovate is an iOS lottery assistant. Join the public TestFlight beta:
+https://testflight.apple.com/join/CD35ByXj. No number or outcome is guaranteed.
 Lottovate community, Lottovate_MI Server: https://discord.gg/pf6sAYD33
 Sportfolio is an OES multi-sport platform in baseball field testing: {SPORTFOLIO_FIELD_TEST}
-Drinks With Friendz is a client project developed by OES. Its iOS version is in
-public TestFlight testing.
+Rush or Risk TestFlight beta, release pending: {rush_and_risk.TESTFLIGHT}
+Drinks With Friendz is a client project developed by OES, now on the App Store:
+https://apps.apple.com/us/app/drinks-with-friendz/id6803617345
 Drinks With Friendz website: https://drinkswithfriendz.com/
-Drinks With Friendz TestFlight: https://testflight.apple.com/join/mzknJ42e
-OES develops intelligent software: apps, APIs, integrations, data systems, AI,
-automation, trading technology and sports technology.
+OES develops intelligent software: apps, APIs, data systems, AI, trading and sports technology.
 """
 
 SERIOUS_INSTRUCTION = """This conversation concerns a serious public topic.
@@ -157,14 +180,21 @@ SERIOUS_TERMS = re.compile(
 
 PUBLIC_FACTS = {
     'company_overview': 'Otis Execution Systems LLC is a Detroit company developing intelligent software, trading technology, predictive products and digital platforms.',
-    'services': 'OES builds AI, mobile/web apps, APIs, data systems, SaaS, automation and sports/trading technology; it also offers product consulting and digital-skills training.',
+    'inception': 'OES has joined NVIDIA Inception, a program supporting technology startups. We are excited to build what comes next. Membership does not mean NVIDIA endorsement, investment, certification, or a product partnership. See /technology.',
+    'nvidia_computing': 'NVIDIA accelerated computing uses GPUs to process many operations in parallel, including AI workloads. OES is exploring NVIDIA technology as it expands its engineering capabilities; this is not a claim of a deployed NVIDIA-powered production system.',
+    'jensen_huang': 'Jensen Huang co-founded NVIDIA in 1993 and helped shape its work in GPU computing and AI.',
+    'eyeball_origin': 'Eyeball is OES’s public AI guide. Its early development used NVIDIA GPU-powered hardware. Eyeball is built and operated by OES, not NVIDIA.',
+    'technology_roadmap': 'OES is transitioning its infrastructure to AWS. NVIDIA GPU technology and Nemotron are under evaluation; quantum computing is research. These are development directions, not claims of deployed capabilities. See /technology.',
+    'navigation': 'Visit /products, /technology, /business-solutions, /#about, /#contact, or /#eyeball.',
+    'services': 'OES develops intelligent applications, immersive websites, interactive product experiences, APIs, data systems, and advanced software solutions. Visit /business-solutions or contact info@otisexecutionsystems.com.',
     'chaseingreen': PRODUCT_OVERVIEWS['chaseingreen'],
     'chaseingreen_community': 'FlareUp Profits community: https://discord.gg/YjKFkdnj3.',
     'chaseingreen_boundary': 'ChaseInGreen is not a brokerage, exchange, wallet, or financial institution.',
-    'lottovate': 'Lottovate is a working iOS lottery assistant in active testing: https://testflight.apple.com/join/CD35ByXj. Lottovate_MI Server community: https://discord.gg/pf6sAYD33.',
+    'lottovate': 'Lottovate is an iOS lottery assistant. Join the public TestFlight beta: https://testflight.apple.com/join/CD35ByXj. Lottovate_MI Server community: https://discord.gg/pf6sAYD33.',
     'lottovate_boundary': 'Lottovate does not guarantee any number or outcome.',
     'sportfolio': PRODUCT_OVERVIEWS['sportfolio'],
-    'drinks_with_friendz': 'OES developed the client iOS app Drinks With Friendz. Visit https://drinkswithfriendz.com/ or test it at https://testflight.apple.com/join/mzknJ42e.',
+    'eyeball': 'Eyeball guides public product discovery at /#eyeball.',
+    'drinks_with_friendz': 'OES developed the client iOS app Drinks With Friendz, now on the App Store: https://apps.apple.com/us/app/drinks-with-friendz/id6803617345. Visit https://drinkswithfriendz.com/.',
     'contact': 'Contact OES at info@otisexecutionsystems.com for confirmed information.',
 }
 
@@ -172,13 +202,20 @@ def public_facts_for(message):
     if re.search(rf'\b{RUSH_NAME}\b', message, re.I):
         return {'rush_and_risk': PRODUCT_OVERVIEWS['rush_and_risk'],
                 'contact': PUBLIC_FACTS['contact']}
-    return PUBLIC_FACTS
+    if re.search(r'\b(nvidia|inception|gpu|accelerated computing|jensen|huang|nemotron|aws|quantum|technology|business solutions|navigate|navigation|eyeball)\b', message, re.I):
+        return {key: PUBLIC_FACTS[key] for key in
+                ('inception', 'nvidia_computing', 'jensen_huang', 'eyeball_origin',
+                 'technology_roadmap', 'navigation', 'eyeball', 'services', 'contact')}
+    return {key: value for key, value in PUBLIC_FACTS.items()
+            if key not in ('inception', 'nvidia_computing', 'jensen_huang', 'eyeball_origin',
+                           'technology_roadmap', 'navigation', 'eyeball')}
 
 
 # Serious answers use selection, never model-authored assertions. This deliberately
 # small public fact registry is the software authority until reviewed facts expand.
 SERIOUS_FACTS = {
     "company": "Otis Execution Systems LLC is based in Detroit, Michigan.",
+    "inception": "OES has joined NVIDIA Inception. This is program membership, not NVIDIA endorsement, investment, or certification.",
     "contact": "Contact OES at info@otisexecutionsystems.com for confirmed documentation.",
     "privacy": "The public privacy page is /privacy; its existence does not verify implemented controls.",
 }

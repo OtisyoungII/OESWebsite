@@ -6,9 +6,9 @@ const configuredSportfolioUrl = document.body.dataset.sportfolioUrl || "";
 const SPORTFOLIO_URL = (() => {
   try {
     const url = new URL(configuredSportfolioUrl);
-    return url.protocol === "https:" ? url.href : "https://sportfolio-api-ktd5.onrender.com/";
+    return url.protocol === "https:" && url.hostname === "sportfolio.otisexecutionsystems.com" ? url.href : "https://sportfolio.otisexecutionsystems.com/";
   } catch {
-    return "https://sportfolio-api-ktd5.onrender.com/";
+    return "https://sportfolio.otisexecutionsystems.com/";
   }
 })();
 const baseProducts = oesContent.products.map((product) => ({ ...product, features: [...product.features], actions: product.actions.map((action) => ({ ...action })) }));
@@ -20,7 +20,7 @@ chase.actions = [
   { label: "Join ChaseInGreen Discord", href: "https://discord.gg/YjKFkdnj3" },
   { label: "ChaseInGreen Privacy Policy", href: "/privacy" },
 ];
-chase.note = "Start on Free ($0). Apple has scheduled new U.S. Gold prices of $14.99/month and $149.99/year for December 5, 2026. At those prices, yearly saves $29.89 compared with 12 monthly payments. Check the App Store for the price currently available in your storefront. Gold renews automatically unless canceled in your Apple Account subscription settings. Trading involves risk. ChaseINGreen supports research and planning; it does not guarantee outcomes.";
+chase.note = "Start on Free ($0). As of December 9, 2026, the U.S. App Store lists Gold at $14.99/month or $149.99/year. Yearly saves $29.89 compared with 12 monthly payments at those prices. Check the App Store for the price in your storefront before subscribing. Gold renews automatically unless canceled in your Apple Account subscription settings. Trading involves risk. ChaseINGreen supports research and planning; it does not guarantee outcomes.";
 
 const sportfolio = baseProducts.find((product) => product.id === "sportfolio");
 sportfolio.actions = [
@@ -29,7 +29,7 @@ sportfolio.actions = [
 ];
 
 const lottovate = baseProducts.find((product) => product.id === "lottovate");
-lottovate.status = "Public TestFlight";
+lottovate.status = "Active TestFlight Testing";
 const drinks = baseProducts.find((product) => product.id === "drinkswithfriendz");
 drinks.status = "Available on the App Store";
 drinks.actions = [
@@ -86,7 +86,7 @@ const experienceMarkup = (product) => {
     </section>`,
     lottovate: `<section class="product-demo membership-demo product-demo--lottovate" data-product-demo="lottovate" aria-labelledby="demo-lotto-title">
       <div class="product-identity product-identity--lottovate"><img src="/static/images/lottovate/lottovate-icon.png" alt="Lottovate app icon" width="1024" height="1024" loading="lazy" decoding="async"><div class="product-demo__heading"><span>Lottery analysis workspace</span><strong id="demo-lotto-title">Organize picks. Explore recorded results.</strong><small>Use prediction-assistance tools without treating any number as a promise.</small></div></div>
-      <div class="lottery-display" aria-label="Decorative lottery balls moving through an illustrative scan"><div class="lottery-display__grid" aria-hidden="true"></div><div class="lottery-ball lottery-ball--one" aria-hidden="true">7</div><div class="lottery-ball lottery-ball--two" aria-hidden="true">0</div><div class="lottery-ball lottery-ball--three" aria-hidden="true">3</div><div class="lottery-ball lottery-ball--four" aria-hidden="true">9</div><div class="lottery-display__scan" aria-hidden="true"></div><p class="lottery-display__status">ILLUSTRATIVE NUMBER EXPLORATION · ACTIVE TESTFLIGHT</p></div>
+      <div class="lottery-display" aria-label="Decorative lottery balls moving through an illustrative scan"><div class="lottery-display__grid" aria-hidden="true"></div><div class="lottery-ball lottery-ball--one" aria-hidden="true">7</div><div class="lottery-ball lottery-ball--two" aria-hidden="true">0</div><div class="lottery-ball lottery-ball--three" aria-hidden="true">3</div><div class="lottery-ball lottery-ball--four" aria-hidden="true">9</div><div class="lottery-display__scan" aria-hidden="true"></div><p class="lottery-display__status">ILLUSTRATIVE NUMBER EXPLORATION · TESTFLIGHT BETA</p></div>
       <div class="demo-tabs" role="group" aria-label="Lottovate membership level"><button type="button" data-demo-choice="freemium" aria-pressed="true">Freemium</button><button type="button" data-demo-choice="premium" aria-pressed="false">Premium</button></div>
       <div class="membership-demo__panel" data-membership-panel><div class="membership-demo__summary"><b>Six daily prediction lanes</b><span>Midday and evening · 3D, 4D and 5D</span></div><ul><li>Regular daily predictions</li><li>Favorites, with sign-in for syncing</li><li>Recorded results and number exploration</li></ul></div><p class="demo-readout" data-demo-output aria-live="polite">Start with daily regular predictions and keep favorite numbers together.</p><small>Predictions and historical patterns do not guarantee future results.</small>
     </section>`,
@@ -149,6 +149,12 @@ const requestedProduct = new URLSearchParams(location.search).get("product");
 const requestedIndex = products.findIndex((product) => product.id === requestedProduct);
 if (requestedIndex >= 0) activeIndex = requestedIndex;
 renderProduct();
+document.querySelectorAll("[data-quick-product]").forEach((link) => {
+  link.addEventListener("click", () => {
+    const index = products.findIndex((product) => product.id === link.dataset.quickProduct);
+    if (index >= 0) selectProduct(index);
+  });
+});
 
 spine.addEventListener("click", (event) => {
   const button = event.target.closest("[data-product-index]");
