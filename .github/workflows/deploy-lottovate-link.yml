@@ -26,6 +26,7 @@ jobs:
               Path('templates/products.html'),
               Path('static/design-exploration/motor-city/shared/content.js'),
               Path('static/design-exploration/motor-city/concept-d/concept.js'),
+              Path('static/js/inception-cinematic.js'),
           ]
           url = 'https://testflight.apple.com/join/CD35ByXj'
           for file in files:
@@ -42,7 +43,7 @@ jobs:
       - name: Build and push minimal overlay image
         env:
           REPOSITORY: 475293361338.dkr.ecr.us-east-2.amazonaws.com/oes-production-oeswebsite
-          BASE_DIGEST: sha256:f6e6b9083ae33501571e5406731e050506b1543f67d12107e9b69bf54d3de806
+          BASE_DIGEST: sha256:7e03639ff84dedb101c6db62bcf77404e763cd5d929099940725f38a9a03acdc
         run: |
           cat > Dockerfile.lottovate-link <<'DOCKERFILE'
           ARG REPOSITORY
@@ -53,6 +54,7 @@ jobs:
           COPY --chown=10001:10001 templates/products.html /app/templates/products.html
           COPY --chown=10001:10001 static/design-exploration/motor-city/shared/content.js /app/static/design-exploration/motor-city/shared/content.js
           COPY --chown=10001:10001 static/design-exploration/motor-city/concept-d/concept.js /app/static/design-exploration/motor-city/concept-d/concept.js
+          COPY --chown=10001:10001 static/js/inception-cinematic.js /app/static/js/inception-cinematic.js
           RUN chmod a-w /app/templates/index.html /app/templates/products.html /app/static/design-exploration/motor-city/shared/content.js /app/static/design-exploration/motor-city/concept-d/concept.js
           USER 10001:10001
           DOCKERFILE

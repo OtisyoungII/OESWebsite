@@ -50,7 +50,7 @@ def home():
                          'Explore OES’s trading research and risk planning companion.'),
         'lottovate': ('lottovate', 'Lottovate app artwork',
                       'Lottovate | Otis Execution Systems',
-                      'Explore OES’s lottery assistant. Its TestFlight invitation is closed to new testers.'),
+                      'Explore OES’s lottery assistant, available in public TestFlight beta.'),
         'sportfolio': ('sportfolio', 'Sportfolio athlete and stadium artwork',
                        'Sportfolio | Otis Execution Systems',
                        'Explore OES’s multi-sport platform in baseball field testing.'),

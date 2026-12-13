@@ -145,7 +145,7 @@ const INTEREST_CONFIG = {
 
     lottovate: {
         message: "Lottovate: Daily 3 and Daily 4 data made easier to explore.",
-        repeatedMessage: "Lottovate continues development; its TestFlight invitation is closed to new testers.",
+        repeatedMessage: "Lottovate continues development and is available in public TestFlight beta.",
         accent: "yellow"
     },
 

@@ -133,7 +133,7 @@ const showcase = document.querySelector('[data-inception-showcase]');
 if (showcase) {
   const catalog = {
     chaseingreen: { index: '01 / 04', name: 'ChaseInGreen', description: 'Research the market. Plan the risk. Keep a clearer record of decisions.', status: 'Available on the App Store', color: '#dfaf5e', action: 'Open App Store', href: 'https://apps.apple.com/us/app/chaseingreen/id6770096789', details: '/?product=chaseingreen#products' },
-    lottovate: { index: '02 / 04', name: 'Lottovate', description: 'Explore historical results and organize personal picks. No number or outcome is guaranteed.', status: 'TestFlight invitation closed to new testers', color: '#f8a279', action: 'Explore Lottovate', href: '/?product=lottovate#products', details: '/products' },
+    lottovate: { index: '02 / 04', name: 'Lottovate', description: 'Explore historical results and organize personal picks. No number or outcome is guaranteed.', status: 'Public TestFlight beta', color: '#f8a279', action: 'Join TestFlight', href: 'https://testflight.apple.com/join/CD35ByXj', details: '/products' },
     sportfolio: { index: '03 / 04', name: 'Sportfolio', description: 'Follow the play from live scoring to a lasting athlete record.', status: 'Baseball web field test', color: '#68dbf8', action: 'Try web field test', href: document.body.dataset.sportfolioUrl, details: '/?product=sportfolio#products' },
     'rush-and-risk': { index: '04 / 04', name: 'Rush or Risk', description: 'Catch the record. Read the hazard. Keep the mix alive.', status: 'TestFlight beta · Commercial release pending', color: '#ef8cbe', action: 'Explore the game', href: '/rush-or-risk', details: '/rush-or-risk' },
   };
@@ -157,6 +157,13 @@ if (showcase) {
     showcase.querySelector('[data-showcase-status]').textContent = item.status;
     action.firstChild.textContent = `${item.action} `;
     action.href = item.href;
+    if (id === 'lottovate') {
+      action.dataset.productEvent = 'testflight_link_activated';
+      action.dataset.productTarget = id;
+    } else {
+      delete action.dataset.productEvent;
+      delete action.dataset.productTarget;
+    }
     if (item.href?.startsWith('https://')) { action.target = '_blank'; action.rel = 'noopener noreferrer'; }
     else { action.removeAttribute('target'); action.removeAttribute('rel'); }
     details.href = item.details;

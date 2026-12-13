@@ -16,7 +16,7 @@ def test_release_routes_and_destinations():
     home = client.get('/').get_data(as_text=True)
     assert 'mailto:info@otisexecutionsystems.com' in home
     assert '/business-solutions' in home
-    assert 'TestFlight invitation closed to new testers' in home
+    assert 'https://testflight.apple.com/join/CD35ByXj' in home
     guide = client.get('/products/chaseingreen').get_data(as_text=True)
     assert '$14.99' in guide and '$149.99' in guide
     assert 'Android is not available' in guide
@@ -65,7 +65,7 @@ def test_social_cards_are_absolute_and_product_specific():
         assert f'https://otisexecutionsystems.com/static/images/social/{image}-1200x630.png' in page
         assert 'property="og:image:width" content="1200"' in page
         assert 'name="twitter:card" content="summary_large_image"' in page
-    assert 'TestFlight invitation is closed' in client.get('/?product=lottovate').get_data(as_text=True)
+    assert 'public TestFlight beta' in client.get('/?product=lottovate').get_data(as_text=True)
     assert 'images/social/oes-1200x630.png' in client.get('/?product=unknown').get_data(as_text=True)
     assert not any('nvidia-inception-member' in page for page in (
         client.get('/').get_data(as_text=True),
