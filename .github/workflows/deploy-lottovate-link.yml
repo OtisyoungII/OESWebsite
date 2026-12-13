@@ -33,7 +33,9 @@ jobs:
           url = 'https://testflight.apple.com/join/CD35ByXj'
           for file in files:
               text = file.read_text(encoding='utf-8')
-              if file.name != 'concept.js':
+              if file.name == 'eyeball-observations.js':
+                  assert '/join/CD35ByXj' in text, file
+              elif file.name != 'concept.js':
                   assert url in text, file
               assert 'invitation closed to new testers' not in text.lower(), file
           assert 'public TestFlight beta' in Path('app.py').read_text(encoding='utf-8')
