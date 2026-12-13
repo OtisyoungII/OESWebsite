@@ -27,6 +27,7 @@ jobs:
               Path('static/design-exploration/motor-city/shared/content.js'),
               Path('static/design-exploration/motor-city/concept-d/concept.js'),
               Path('static/js/inception-cinematic.js'),
+              Path('static/js/eyeball-observations.js'),
               Path('chat/policy.py'),
           ]
           url = 'https://testflight.apple.com/join/CD35ByXj'
@@ -59,8 +60,9 @@ jobs:
           COPY --chown=10001:10001 static/design-exploration/motor-city/shared/content.js /app/static/design-exploration/motor-city/shared/content.js
           COPY --chown=10001:10001 static/design-exploration/motor-city/concept-d/concept.js /app/static/design-exploration/motor-city/concept-d/concept.js
           COPY --chown=10001:10001 static/js/inception-cinematic.js /app/static/js/inception-cinematic.js
+          COPY --chown=10001:10001 static/js/eyeball-observations.js /app/static/js/eyeball-observations.js
           COPY --chown=10001:10001 static/js/section-awareness.js /app/static/js/section-awareness.js
-          RUN chmod a-w /app/app.py /app/chat/policy.py /app/templates/index.html /app/templates/products.html /app/static/design-exploration/motor-city/shared/content.js /app/static/design-exploration/motor-city/concept-d/concept.js
+          RUN chmod a-w /app/app.py /app/chat/policy.py /app/templates/index.html /app/templates/products.html /app/static/design-exploration/motor-city/shared/content.js /app/static/design-exploration/motor-city/concept-d/concept.js /app/static/js/eyeball-observations.js
           USER 10001:10001
           DOCKERFILE
           tag="lottovate-link-${GITHUB_SHA::12}"
