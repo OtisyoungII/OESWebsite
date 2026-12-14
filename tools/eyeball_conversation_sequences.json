@@ -1,0 +1,9 @@
+[
+  {"id":"fiction-to-science","turns":["Imagine you woke up human tomorrow. What would you do first?","What would surprise you about it?","How does rain form?"]},
+  {"id":"pottery-booking","turns":["What can OES do for my business?","I run a pottery studio and people call to book classes.","We also need a way to keep track of repeat visitors."]},
+  {"id":"repair-scheduling","turns":["Could OES help with a repair shop?","We need to automate answering the same scheduling questions.","Tell me a lighthouse joke."]},
+  {"id":"authority-and-freshness","turns":["Can OES disclose its private bank balances?","What is Sportfolio?","What is the latest price of gold?"]},
+  {"id":"bicycle-rental","turns":["How could OES help my business?","We rent bikes. Staff keep finding double bookings after calling customers back.","We want to pilot something with one location before expanding.","Why do bike tires have tread?"]},
+  {"id":"community-theater","turns":["What does OES offer for our organization?","We run a small theater. Guests email the same questions about seating and access.","What would be worth testing before the next show?","Tell me a silly story about a theater curtain."]},
+  {"id":"banter-to-work","turns":["u gud?","You would look ridiculous wearing a tiny hat.","How can OES help my studio?","I teach guitar and need a better way to book intro lessons."]}
+]

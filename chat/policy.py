@@ -200,11 +200,17 @@ PUBLIC_FACTS = {
 
 # Service descriptions mirror the published Business Solutions page. Discovery
 # questions are server-owned and do not assert facts about the visitor's business.
+OES_SERVICE_DESCRIPTIONS = {
+    'web': 'OES builds interactive websites.',
+    'intelligent_apps': 'OES develops intelligent applications that combine data, interfaces and conversational guidance.',
+    'engineering': 'OES designs and develops mobile and web applications, APIs and integrations.',
+    'showcases': 'OES builds interactive product experiences and immersive showcases.',
+}
 BUSINESS_SERVICE_FACTS = {
-    'web': 'OES builds interactive websites. Would you like visitors to book, request a quote, or learn what you offer?',
-    'intelligent_apps': 'OES develops intelligent applications that combine data, interfaces and conversational guidance. What question or repeated task would you want an assistant to handle first?',
-    'engineering': 'OES designs and develops mobile and web applications, APIs and integrations. Which part of your current workflow takes the most manual work?',
-    'showcases': 'OES builds interactive product experiences and immersive showcases. What would you like customers to see or try before they buy?',
+    'web': OES_SERVICE_DESCRIPTIONS['web'] + ' Would you like visitors to book, request a quote, or learn what you offer?',
+    'intelligent_apps': OES_SERVICE_DESCRIPTIONS['intelligent_apps'] + ' What question or repeated task would you want an assistant to handle first?',
+    'engineering': OES_SERVICE_DESCRIPTIONS['engineering'] + ' Which part of your current workflow takes the most manual work?',
+    'showcases': OES_SERVICE_DESCRIPTIONS['showcases'] + ' What would you like customers to see or try before they buy?',
 }
 BUSINESS_SERVICE_OVERVIEW = (
     'OES develops intelligent applications, interactive websites, product experiences, and '

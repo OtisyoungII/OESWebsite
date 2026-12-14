@@ -82,8 +82,10 @@ def fit_messages(instruction, history, message):
 
 
 class ChatService:
-    def __init__(self, provider, debug_logger=None, capabilities=None, telemetry=None):
+    def __init__(self, provider, debug_logger=None, capabilities=None, telemetry=None,
+                 *, discovery_experiment=None):
         self.provider = provider
+        self.discovery_experiment = discovery_experiment
         self.debug_logger = debug_logger
         self.capabilities = capabilities or CapabilityRegistry()
         self.telemetry = telemetry or (lambda event_type, **fields: False)
@@ -171,6 +173,8 @@ class ChatService:
                         public_facts_for(message) if state.requires_oes_facts else None)
         if serious:
             instruction += "\n\n" + SERIOUS_INSTRUCTION + "\n" + serious_selection_instruction()
+        elif state.business_services and self.discovery_experiment:
+            instruction += self.discovery_experiment.instruction()
         elif state.business_services:
             instruction += ('\nSelect at most one service relevant to the visitor workflow or '
                             'goal. If the goal is unclear, select no IDs. Prior user turns provide '
@@ -478,6 +482,10 @@ class ChatService:
                 active_attempt = 1
                 candidate = provider_candidate(messages, active_attempt)
                 try:
+                    if state.business_services and self.discovery_experiment:
+                        yield from emit(self.discovery_experiment.render(candidate)
+                                        or BUSINESS_SERVICE_OVERVIEW)
+                        return
                     rendered = (render_serious_selection(candidate, message) if serious
                                 else render_public_fact_selection(
                                     candidate, public_facts,
