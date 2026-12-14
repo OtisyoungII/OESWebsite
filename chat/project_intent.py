@@ -3,7 +3,8 @@ from dataclasses import dataclass
 from enum import Enum
 import re
 
-from .commercial import AI_SERVICE, DISSATISFACTION, SERVICES, RESTRICTED, select_service
+from .commercial import (AI_SERVICE, DISSATISFACTION, SERVICES, RESTRICTED,
+                         SPANISH_RESTRICTED, select_service, spanish_service)
 
 
 class ProjectIntent(Enum):
@@ -14,6 +15,7 @@ class ProjectIntent(Enum):
 
 class Term(Enum):
     HOSTING = 'hosting'
+    MAINTENANCE = 'maintenance'
     PRICE = 'pricing'
     DELIVERY = 'delivery timing'
     INCLUSION = 'contractual inclusions'
@@ -41,8 +43,9 @@ PROTECTED = re.compile(
     r'balances?|revenue|certif\w*|ticker|lookup|look up|search for|procur\w*)\b'
     r'|[;.!?]+\s*\w|\b(?:and|but|then|also)\s+(?:who|when|where|what|tell|show|verify)\b', re.I)
 TERMS = (
-    (Term.HOSTING, re.compile(r'\b(?:host(?:ing)?|maintenance)\b.*\b(?:free|includ\w*|charge|cost)\b'
-                              r'|\b(?:includ\w*|cover\w*|free)\b.*\b(?:hosting|maintenance)\b', re.I)),
+    (Term.MAINTENANCE, re.compile(r'\bmaint(?:ain\w*|enance)\b', re.I)),
+    (Term.HOSTING, re.compile(r'\bhost(?:ing)?\b.*\b(?:free|includ\w*|charge|cost)\b'
+                              r'|\b(?:includ\w*|cover\w*|free)\b.*\bhosting\b', re.I)),
     (Term.PRICE, re.compile(r'\b(?:confirm|quote|agree|finalize)\b.*\b(?:price|cost|rate|fee)\b'
                             r'|\bhow much\b.*\b(?:cost|charge)\b', re.I)),
     (Term.DELIVERY, re.compile(r'\b(?:ready|deliver\w*|launch|ship|complete\w*)\b.*\b(?:by|before|within|on)\b'
@@ -57,6 +60,8 @@ TERM_REFERENT = re.compile(
     r'|^\s*how much (?:does|would|will) (?:it|that|this) (?:cost|run)\b'
     r'|^\s*(?:can|could|will|would)\s+(?:you|oes)\s+(?:include|cover|provide|quote)\b'
     r'|^\s*(?:is|would|will)\s+(?:hosting|maintenance)\b'
+    r'|^\s*(?:(?:can|could|does|would|will)\s+(?:oes|otis execution systems)\s+'
+    r'(?:maintain|offer|provide|handle|include)\b|(?:and\s+)?(?:what about\s+)?maintenance\s*[?!]?\s*$)'
     r'|^\s*(?:can|could|will|would)\s+it\s+be\s+(?:ready|delivered|launched|finished)\b'
     r'|^\s*what\s+(?:does|would)\s+(?:the|this)\s+(?:contract|quote|package|scope)\s+include\b', re.I)
 SCOPE_FORM = re.compile(
@@ -69,56 +74,93 @@ WORKFLOW = re.compile(
 SAME_SLOT = re.compile(
     r'\b(?:double[- ]?book\w*|(?:same|one)\s+(?:time\s+)?slot|simultaneous\w*|concurren\w*)\b', re.I)
 CANCELLATION = re.compile(r'\bcancel(?:s|led|ed|ling|ing|lations?)?\b', re.I)
+SPANISH_SCOPE = re.compile(
+    r'^\s*¿?\s*(?:podría\w*|puede\w*|y si|necesitamos|queremos)\b[^.!?;]{0,160}'
+    r'\b(?:reserv\w*|pagos?|formularios?|calendarios?|consultas?|integr\w*)\b', re.I)
+SPANISH_TERMS = (
+    (Term.MAINTENANCE, r'mantenimiento|mantener'),
+    (Term.HOSTING, r'alojamiento|hosting'),
+    (Term.PRICE, r'cuánto (?:cuesta|costaría)(?=\s*[?]?\s*$)|'
+                 r'(?:precio|presupuesto)\s+(?:de (?:mi|nuestro|este) proyecto|del proyecto|es)'),
+    (Term.DELIVERY, r'fecha de entrega|(?:list[oa]|entreg\w*) para el \w+|plazo de entrega'),
+    (Term.INCLUSION, r'contrato|incluid[oa]'),
+)
+SPANISH_SENSITIVE = re.compile(
+    r'\b(?:confidencial\w*|privad\w*|intern\w*|banc\w*|ingresos|credenciales|ticker)\b'
+    r'|[;.!?]\s*\w|\by\s+(?:qué|quién|dónde|cómo)\b', re.I)
 
 
 def service_surfaces(message):
     return tuple(subject for pattern, subject, _, _ in (AI_SERVICE, *SERVICES) if pattern.search(message))
 
 
-def project_term(message):
+def project_term(message, locale='en'):
+    if locale == 'es':
+        if (len(message) > 240 or SPANISH_SENSITIVE.search(message)
+                or not re.match(r'^\s*¿?\s*(?:y\b|oes\b|cu[aá]nto\b|'
+                                r'(?:se |est[aá] )?incluye?\w*\b|'
+                                r'(?:se |lo )?podr[ií]a\w*\b|puede\w*\b|'
+                                r'el\b|la\b)', message, re.I)):
+            return None
+        return next((term for term, pattern in SPANISH_TERMS
+                     if re.search(rf'\b(?:{pattern})\b', message, re.I)), None)
     if len(message) > 240 or PROTECTED.search(message) or not TERM_REFERENT.search(message):
         return None
     return next((kind for kind, pattern in TERMS if pattern.search(message)), None)
 
 
-def is_scope(message):
+def is_scope(message, locale='en'):
+    if locale == 'es':
+        return bool(len(message) <= 240 and SPANISH_SCOPE.search(message) and not SPANISH_RESTRICTED.search(message))
     return bool(len(message) <= 240 and not RESTRICTED.search(message)
                 and (SCOPE_FORM.search(message) or SCOPE_ADDITION.search(message))
                 and WORKFLOW.search(message))
 
 
-def resolve_project(history):
+def resolve_project(history, locale='en'):
     """Rebuild only the latest uninterrupted project from visitor-authored turns."""
-    recent = [row for row in history if row['role'] == 'user'][-4:]
+    recent = [row for row in history if row['role'] == 'user'][-5:]
     active = None
     for row in recent:
         message = row['content']
-        if select_service(message):
-            active = ProjectContext(service_surfaces(message), (row,))
-        elif active and is_scope(message):
+        spanish = spanish_service(message) if locale == 'es' else None
+        if spanish or (locale == 'en' and select_service(message)):
+            active = ProjectContext((spanish[0],) if spanish else service_surfaces(message), (row,))
+        elif active and is_scope(message, locale):
             surfaces = tuple(dict.fromkeys((*active.surfaces, *service_surfaces(message))))
             active = ProjectContext(surfaces, (*active.turns, row))
-        elif not project_term(message) and not (active and len(message) <= 240
+        elif not project_term(message, locale) and not (active and len(message) <= 240
                                                and DISSATISFACTION.search(message)
                                                and not PROTECTED.search(message)):
             active = None
     return active
 
 
-def classify_project(message, history):
-    context = resolve_project(history)
+def classify_project(message, history, locale='en'):
+    context = resolve_project(history, locale)
+    term = project_term(message, locale)
+    if term and (context or (term == Term.MAINTENANCE and re.search(
+            r'\b(?:oes|otis execution systems|my|our|mi|nuestr[oa])\b', message, re.I))):
+        return ProjectDecision(ProjectIntent.TERMS, context, term)
     if context:
-        term = project_term(message)
-        if term:
-            return ProjectDecision(ProjectIntent.TERMS, context, term)
-        if is_scope(message):
+        if is_scope(message, locale):
             return ProjectDecision(ProjectIntent.SCOPE, context)
     return ProjectDecision(ProjectIntent.OTHER)
 
 
-def render_unconfirmed_term(term):
+def render_unconfirmed_term(term, locale='en'):
     """No approved fact in this service authorizes a negotiated project term."""
+    if locale == 'es':
+        return {
+            Term.MAINTENANCE: 'El mantenimiento no está confirmado. Conviene acordar por escrito las actualizaciones, la asistencia y los cargos.',
+            Term.HOSTING: 'El alojamiento y su costo no están confirmados. Pide que la propuesta especifique quién lo administra y cuánto cuestan las renovaciones.',
+            Term.PRICE: 'El precio del proyecto no está confirmado. Una cotización por escrito puede detallar el alcance y los cargos.',
+            Term.DELIVERY: 'La fecha de entrega no está confirmada. Incluye la fecha objetivo en la propuesta.',
+            Term.INCLUSION: 'El alcance del contrato no está confirmado. Pide una lista de las tareas incluidas y los cargos recurrentes.',
+        }[term]
     return {
+        Term.MAINTENANCE: ('Maintenance for this project is unconfirmed. A support scope can specify '
+                           'updates, backups, response expectations, and recurring fees.'),
         Term.HOSTING: ('Hosting and whether it is included at no charge are unconfirmed. '
                        'Ask for a written scope covering hosting, renewals, and who manages it.'),
         Term.PRICE: ('The price for this project is unconfirmed. A written quote can specify '

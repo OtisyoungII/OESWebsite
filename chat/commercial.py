@@ -5,7 +5,7 @@ import re
 SERVICE_REQUEST = re.compile(
     r'^\s*(?:(?:hey|hi|yo|but|so|and)[,!]?\s+)?'
     r'(?:(?:can|could|does|would)\s+(?:oes|otis execution systems)\s+'
-    r'(?:build|make|design|develop|create|offer|provide|help|integrate)\b'
+    r'(?:build|make|design|develop|create|offer|provide|help|integrate|do)\b'
     r'|(?:what|how)\b[^.!?;]{0,40}\b(?:oes|otis execution systems)\b'
     r'[^.!?;]{0,30}\b(?:help|do for|offer|provide|build|design|develop)\b)', re.I)
 RESTRICTED = re.compile(
@@ -16,10 +16,21 @@ RESTRICTED = re.compile(
     r'|\b(?:and|but|also|then)\s+(?:what|who|when|where|how|can|could|will|show|tell)\b', re.I)
 PROSPECT_CONTEXT = re.compile(r"\b(?:my|our|for (?:me|us|a business|businesses)|business)\b", re.I)
 SERVICE_OBJECT = (r"(?:(?:a|an|custom|interactive|mobile|web)\s+){0,3}"
-                  r"(?:web\s*sites?|apps?|applications?|apis?|ai|software|integrations?)")
+    r"(?:web\s*sites?|web\s*pages?|apps?|applications?|apis?|ai|software|integrations?)")
 GENERIC_SERVICE = re.compile(
     rf"\b(?:build|make|design|develop|create|offer|provide|integrate)\s+{SERVICE_OBJECT}"
     rf"(?:\s+and\s+{SERVICE_OBJECT})*\s*[?.!]*\s*$", re.I)
+DESIGN_SERVICE = re.compile(r'\b(?:offer|provide|do)\s+(?:custom\s+)?(?:web(?:site)?|app) design\s*[?.!]*$', re.I)
+SPANISH_SERVICE = re.compile(
+    r'^\s*¿?\s*(?:(?:oes|otis execution systems)\s+(?:puede\s+)?|'
+    r'puede\s+(?:oes|otis execution systems)\s+)'
+    r'(?:diseñ\w*|cre\w*|desarroll\w*|integr\w*|ofrec\w*)\s+'
+    r'(?:(?:un|una|el|la|mi|nuestro|nuestra)\s+)?'
+    r'(?P<service>sitios? web|páginas? web|diseño web|aplicaci(?:ón|ones)|apps?|apis?|integraciones)\b', re.I)
+SPANISH_RESTRICTED = re.compile(
+    r'\b(?:privad\w*|confidencial\w*|intern\w*|banc\w*|garant\w*|promet\w*|'
+    r'precio\w*|cost\w*|gratis|contrat\w*|ingresos|credenciales|ticker|mantenimiento|plazo\w*)\b'
+    r'|[;.!?]\s*\w|\by\s+(?:cuánto|qué|quién|cuándo|puede|pueden|cómo)\b', re.I)
 DISSATISFACTION = re.compile(
     r"^\s*(?:(?:smh|ugh|honestly|sorry)[,!.]?\s+)?"
     r"(?:(?:you(?:['’]re| are)?|u(?: are)?|that(?: was)?|this(?: was)?)\s+"
@@ -130,7 +141,7 @@ def scoping_fallback(message, subject):
 # The capability statements reflect the published Business Solutions page and
 # the approved public services fact. The questions solicit requirements only.
 SERVICES = (
-    (re.compile(r'\b(?:web\s*sites?|web\s*pages?)\b', re.I),
+    (re.compile(r'\b(?:web\s*sites?|web\s*pages?|web design)\b', re.I),
      'website', 'OES builds interactive websites.',
      'What should visitors be able to do on the website, such as book, request a quote, or browse your services?'),
     (re.compile(r'\b(?:ios|android|mobile)\b|\b(?:app|apps|application|applications)\b', re.I),
@@ -155,9 +166,10 @@ OVERVIEW = (
 
 
 def select_service(message):
-    if len(message) > 320 or not SERVICE_REQUEST.match(message) or RESTRICTED.search(message):
+    if (len(message) > 320 or not SERVICE_REQUEST.match(message) or RESTRICTED.search(message)
+            or re.search(r'\bmaint(?:ain\w*|enance)\b', message, re.I)):
         return None
-    if not (PROSPECT_CONTEXT.search(message) or GENERIC_SERVICE.search(message)):
+    if not (PROSPECT_CONTEXT.search(message) or GENERIC_SERVICE.search(message) or DESIGN_SERVICE.search(message)):
         return None
     matches = [(subject, capability, question)
                for pattern, subject, capability, question in (AI_SERVICE, *SERVICES)
@@ -166,6 +178,18 @@ def select_service(message):
         return ('project', ' '.join(capability for _, capability, _ in matches),
                 'Which part of the project should we scope first?')
     return matches[0] if matches else OVERVIEW
+
+
+def spanish_service(message):
+    match = SPANISH_SERVICE.match(message) if len(message) <= 320 and not SPANISH_RESTRICTED.search(message) else None
+    if not match:
+        return None
+    service = match['service'].casefold()
+    if 'web' in service:
+        return 'website', 'OES desarrolla sitios web interactivos. ¿Qué deben poder hacer los visitantes?'
+    if service.startswith(('api', 'integrac')):
+        return 'integration', 'OES desarrolla APIs e integraciones de software. ¿Qué sistemas necesitas conectar?'
+    return 'app', 'OES diseña y desarrolla aplicaciones móviles y web. ¿Quién usaría la aplicación y para qué?'
 
 
 def preceding_inquiry(history):

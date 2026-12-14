@@ -27,7 +27,7 @@ from .capabilities import (CapabilityDenied, CapabilityRegistry, PUBLIC_LOOKUP,
                            validate_external_identity_scope)
 from .localization import DEFAULT_LOCALE, deterministic_response, response_language_instruction
 from .clarification import ClarificationAnalyzer
-from .commercial import commercial_reply, scoping_fallback, validate_scoping_reply
+from .commercial import commercial_reply, scoping_fallback, spanish_service, validate_scoping_reply
 from .project_intent import (ProjectIntent, classify_project, render_unconfirmed_term, workflow_safeguard)
 
 SAFE_ERROR = "Eyeball is temporarily unavailable. Please try again shortly."
@@ -146,13 +146,21 @@ class ChatService:
             message, history,
             include_overview=not (self.discovery_experiment and state.business_services))
             if locale == DEFAULT_LOCALE and not state.serious else None)
-        project = (classify_project(message, history)
-                   if locale == DEFAULT_LOCALE and not service_reply else None)
+        if locale == 'es' and not state.serious:
+            spanish = spanish_service(message)
+            if spanish:
+                service_reply = spanish[1]
+        project = (classify_project(message, history, locale)
+                   if locale in (DEFAULT_LOCALE, 'es') and not service_reply else None)
         if project and project.intent == ProjectIntent.TERMS:
-            service_reply = render_unconfirmed_term(project.term)
+            service_reply = render_unconfirmed_term(project.term, locale)
         scope = (project.context if project and project.intent == ProjectIntent.SCOPE
                  and not state.serious and not state.requires_oes_facts
                  and state.response_action in ('answer', 'playful_reply', 'character_reply') else None)
+        if scope and locale == 'es':
+            service_reply = ('Para delimitar la función, define quién la usaría, qué información tendría '
+                             'que aportar y cómo debería confirmarse el resultado. ¿Cuál es el paso más importante?')
+            scope = None
         visitor_advice = bool(not scope and not service_reply and workflow_requested
                               and state.interaction_kind == 'business_advice')
         if scope:

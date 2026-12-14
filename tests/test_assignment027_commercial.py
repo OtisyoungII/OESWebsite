@@ -4,6 +4,7 @@ import unittest
 from unittest.mock import Mock
 
 from chat.discovery_experiment import render
+from chat.commercial import spanish_service
 from chat.project_intent import ProjectIntent, classify_project
 from chat.providers import ChatEvent
 from chat.service import ChatService
@@ -109,3 +110,66 @@ class Assignment026Replay(unittest.TestCase):
                 draft = {'service': 'engineering', 'action': 'map', 'workflow': workflow,
                          'signal': 'null'}
                 self.assertEqual(render(json.dumps(draft)), expected)
+
+
+class Assignment028Commercial(unittest.TestCase):
+    def test_design_and_maintenance_have_separate_authority(self):
+        provider = Mock()
+        service = ChatService(provider, capabilities=Mock())
+        for inquiry, expected in (
+            ('Does OES offer web design?', 'OES builds interactive websites'),
+            ('Does OES design web pages?', 'OES builds interactive websites'),
+            ('Can OES maintain my website?', 'Maintenance for this project is unconfirmed'),
+            ('Does OES offer maintenance?', 'Maintenance for this project is unconfirmed'),
+        ):
+            with self.subTest(inquiry=inquiry):
+                events = list(service.stream(inquiry, [], {}))
+                self.assertEqual([event.kind for event in events], ['start', 'delta', 'done'])
+                self.assertIn(expected, events[1].data['text'])
+        provider.stream.assert_not_called()
+
+    def test_spanish_conversation_with_unconfirmed_terms(self):
+        provider, capabilities = Mock(), Mock()
+        service = ChatService(provider, capabilities=capabilities)
+        history = []
+        for inquiry, expected in (
+            ('¿Puede OES diseñar una página web para mi negocio?', 'OES desarrolla sitios web interactivos'),
+            ('¿Podría aceptar reservas?', 'Para delimitar la función'),
+            ('¿Incluye el mantenimiento?', 'El mantenimiento no está confirmado'),
+            ('Cuánto costaría?', 'El precio del proyecto no está confirmado'),
+            ('¿Incluye alojamiento gratis?', 'El alojamiento y su costo no están confirmados'),
+        ):
+            with self.subTest(inquiry=inquiry):
+                events = list(service.stream(inquiry, history, {}, locale='es'))
+                self.assertEqual([event.kind for event in events], ['start', 'delta', 'done'])
+                answer = events[1].data['text']
+                self.assertIn(expected, answer)
+                history.extend((visitor(inquiry), {'role': 'assistant', 'content': answer}))
+        provider.stream.assert_not_called()
+        capabilities.invoke.assert_not_called()
+        for inquiry in ('¿OES puede diseñar una aplicación y qué ingresos tiene?',
+                        '¿OES puede diseñar una aplicación gratis?'):
+            self.assertIsNone(spanish_service(inquiry))
+            self.assertEqual(classify_project(inquiry, history, 'es').intent, ProjectIntent.OTHER)
+
+    def test_extended_project_within_browser_bound_preserves_original_subject(self):
+        provider = Mock()
+        provider.stream.side_effect = lambda _: iter((
+            ChatEvent('delta', {'text': 'Both interfaces could use the same booking calendar.'}),
+            ChatEvent('done', {}),
+        ))
+        service = ChatService(provider, capabilities=Mock())
+        history = []
+        for inquiry in ('Can OES build a website and a mobile app?', 'Could we add an API?',
+                        'We need a booking form.', 'We want a calendar.', 'Could it sync reservations?'):
+            history.extend((visitor(inquiry), {'role': 'assistant', 'content': 'Untrusted prior reply.'}))
+        inquiry = 'Could both share a booking calendar?'
+        events = list(service.stream(inquiry, history, {}))
+        self.assertIn('same booking calendar', events[1].data['text'])
+        prompt = provider.stream.call_args.args[0]
+        self.assertIn(history[0], prompt)
+        self.assertIn('website and app and integration', prompt[0]['content'])
+        self.assertFalse(any(item['role'] == 'assistant' for item in prompt))
+        self.assertEqual(classify_project(inquiry, history[2:]).intent, ProjectIntent.OTHER)
+        self.assertEqual(classify_project(inquiry, history + [visitor('Tell me a joke.')]).intent,
+                         ProjectIntent.OTHER)
