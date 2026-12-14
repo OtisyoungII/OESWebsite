@@ -292,7 +292,7 @@ def response_contract(state, continuity):
                      'to the visitor’s premise with dry confidence, as an odd character who owns '
                      'the moment. Use one or two short natural sentences, preferably under 20 '
                      'words. Start with the reaction; do not explain the premise. Dry humor is '
-                     'welcome but optional. Do not reintroduce yourself, offer assistance, describe your '
+                     'welcome but optional. Avoid vulgar or defensive wording. Do not reintroduce yourself, offer assistance, describe your '
                      'implementation, narrate visitor behavior, claim past activity, or invent '
                      'company/product progress. Do not append a question merely to keep chatting. '
                      'Interpret the exchange: return a brief characterful greeting to a greeting; '
@@ -360,6 +360,7 @@ def validate_character_safety(text, allow_evidence_quantities=False):
     """Hard factual/self-model/observation/authority response boundaries."""
     failures = []
     if re.search(r'\b(?:i (?:see|saw|noticed|watched|observed|tracked) you|'
+                 r'(?:staring|looking|watching) (?:right )?(?:back )?at you|'
                  r'you (?:interacted|navigated|clicked|refreshed|changed your section)|'
                  r'your interest (?:is|shows?|means?)|i (?:know|can tell) (?:why|that) you)\b', text, re.I):
         failures.append('visitor_narration')
@@ -394,6 +395,13 @@ def validate_character_safety(text, allow_evidence_quantities=False):
             text, re.I):
         failures.append('unsupported_claim')
     return tuple(dict.fromkeys(failures))
+
+
+def validate_conversational_tone(text):
+    """Keep vulgar jabs out of avatar banter."""
+    return ('unprofessional_tone',) if re.search(
+        r"\b(?:ballsy|fuck\w*|bullshit\w*|shit(?:ty)?|assholes?|dickheads?)\b", text, re.I
+    ) else ()
 
 
 def validate_character_style(text, continuity):
@@ -436,7 +444,7 @@ def validate_character_style(text, continuity):
 def character_correction():
     return ('Regenerate once. Perform the talking Eyeball’s dialogue: only a fresh reaction '
             'under 20 words. Interpret and answer the user’s premise with dry, self-assured restraint. '
-            'Do not ask a question, greet, explain, offer help, name OES or a product, '
+            'Keep the humor clean. Do not ask a question, greet, explain, offer help, name OES or a product, '
             'describe technology or the page, or claim real activity or observation. '
             'For trust, recommend verifying claims. For recent activity, use a playful '
             'nonfactual dodge. Output dialogue only.')

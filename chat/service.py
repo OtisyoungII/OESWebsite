@@ -10,7 +10,7 @@ from .policy import (SYSTEM_IDENTITY, PUBLIC_CONTEXT, SERIOUS_INSTRUCTION,
                      FACTUAL_DISCIPLINE, approved_product_overview, approved_rush_and_risk_answer)
 from .providers import ChatEvent
 from .situation import (SituationAnalyzer, response_contract, validate_playful,
-                        validate_character_style, validate_character_safety,
+                        validate_character_style, validate_character_safety, validate_conversational_tone,
                         character_correction, character_style_instruction, bounded_history,
                         conversational_history, is_lookup_followup,
                         needs_server_company_guidance)
@@ -25,6 +25,7 @@ from .capabilities import (CapabilityDenied, CapabilityRegistry, PUBLIC_LOOKUP,
                            validate_external_identity_scope)
 from .localization import DEFAULT_LOCALE, deterministic_response, response_language_instruction
 from .clarification import ClarificationAnalyzer
+from .commercial import commercial_reply
 
 SAFE_ERROR = "Eyeball is temporarily unavailable. Please try again shortly."
 INVALID_RESPONSE_REASONS = frozenset({
@@ -132,6 +133,12 @@ class ChatService:
                 return
         history = bounded_history(history)
         state, continuity = SituationAnalyzer().analyze(message, history, context)
+        service_reply = (commercial_reply(message, history)
+                         if locale == DEFAULT_LOCALE and not state.serious else None)
+        if service_reply:
+            state = replace(state, interaction_kind='oes_question', tone='informative',
+                            humor_allowed=False, requires_oes_facts=True,
+                            grounding_mode='approved_public_context', response_action='answer')
         server_company_guidance = needs_server_company_guidance(message, state)
         prior_lookup = (continuity_store.consume(continuation, locale)
                         if continuity_store is not None and continuation else None)
@@ -193,6 +200,10 @@ class ChatService:
             self.telemetry('response_completed', request_id=request_id,
                            duration_ms=duration, outcome='success')
             yield ChatEvent('done', done_data or {})
+
+        if service_reply:
+            yield from emit(service_reply)
+            return
 
         if server_company_guidance:
             guidance = ('company_design_guidance'
@@ -411,7 +422,8 @@ class ChatService:
                             return
                         raise
 
-                    hard_failures = validate_character_safety(candidate)
+                    hard_failures = (*validate_character_safety(candidate),
+                                     *validate_conversational_tone(candidate))
                     soft_failures = (validate_playful(candidate, continuity)
                                      if state.response_action == 'playful_reply'
                                      else validate_character_style(candidate, continuity))
@@ -423,7 +435,8 @@ class ChatService:
                                     ','.join((*hard_failures, *soft_failures)))
                         for reason in (*hard_failures, *soft_failures):
                             self.telemetry('validation_rejected', request_id=request_id,
-                                           attempt=attempt + 1, outcome='rejected', reason=reason)
+                                           attempt=attempt + 1, outcome='rejected',
+                                           reason=None if reason == 'unprofessional_tone' else reason)
 
                     if not hard_failures:
                         if best_safe is None or len(soft_failures) < len(best_style):
