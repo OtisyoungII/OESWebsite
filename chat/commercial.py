@@ -33,7 +33,7 @@ SCOPING_FOLLOWUP = re.compile(
 
 SCOPE_AUTHORITY = re.compile(
     r"\b(?:oes|otis execution systems)\b|"
-    r"\b(?:we(?:['’]ll| will| guarantee)|our team|our company|"
+    r"\b(?:we|our|ours|us|i|my|me|"
     r"on (?:our|the company['’]s) behalf)\b", re.I)
 
 

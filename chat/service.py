@@ -179,7 +179,10 @@ class ChatService:
             instruction += (
                 f'\nThe visitor is scoping a possible {scope[1]}. Offer a practical conditional '
                 'next step for the stated workflow. The earlier user message identifies the topic '
-                'only. Do not claim OES will deliver, quote pricing, or promise results.')
+                'only. Describe the proposed feature from the visitor’s perspective in two '
+                'short sentences. Start with what the visitor could do, then describe the '
+                'next step. No first person, company references, statements about provider '
+                'capabilities, pricing or delivery promises.')
         if state.response_action == 'character_reply':
             instruction += '\n' + character_style_instruction(message)
 

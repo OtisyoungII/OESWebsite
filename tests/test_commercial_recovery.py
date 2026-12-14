@@ -145,6 +145,13 @@ class CommercialRecoveryTests(unittest.TestCase):
         assert 'confirmed quote' in reply and 'interactive websites' not in reply
         assert provider.stream.call_count == 1
 
+    def test_scoping_cannot_deny_or_claim_company_capabilities(self):
+        from chat.commercial import validate_scoping_reply
+        for draft in ("We don't have direct web development capabilities.",
+                      "Our expertise spans various industries.", "I can implement this."):
+            self.assertEqual(validate_scoping_reply(draft), ('oes_authority',))
+        self.assertEqual(validate_scoping_reply("Visitors could choose an open time."), ())
+
     def test_generated_scoping_reply_cannot_commit_to_work_for_oes(self):
         provider = Mock()
         drafts = iter(('Our team will deliver it next week.', 'A booking form could be a useful first step.'))
