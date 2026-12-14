@@ -2,7 +2,9 @@
 
 ## Environment decision
 
-Use a separate existing computer with a verified local Ollama listener first. The Mac M3 is the existing candidate. On that computer, check `memory_pressure`, `vm_stat 2 1`, `sysctl vm.swapusage`, Ollama version, already-installed model digest, and active workloads before starting anything. Baseline parity requires the same installed digest and generation settings. A different already-installed model is useful for a separate comparison when both revisions are run on that model. No download is required for the preflight.
+Use a separate existing computer with a verified local Ollama listener first. The Mac M3 is the existing candidate. Before starting a listener, check `memory_pressure -Q`, `sysctl kern.memorystatus_vm_pressure_level vm.swapusage`, and active workloads. Run `vm_stat` twice at least 60 seconds apart and compare cumulative swap counters using the reported page size. Check the installed Ollama version and model digest. Baseline parity requires the same installed digest and generation settings. A different already-installed model is useful for a separate comparison when all variants run on that model. No download is required for the preflight.
+
+On macOS, live evaluation requires normal kernel memory pressure (level 1). The runner checks before contacting Ollama, before each generation request, periodically as stream records arrive, and after each turn. A failed check ends the run and preserves any completed rows. Normal pressure is one prerequisite for the operator's resource check. Also verify sufficient unified-memory headroom and representative swap activity before starting.
 
 The Razer has an i7-10750H with 6 cores and 12 threads, approximately 15.9 GiB of visible RAM, and an RTX 2070 Max-Q with 8 GiB VRAM. The observed free physical RAM was about 2.6 GiB. The GPU used 1,495 MiB at the sampled instant. CPU-only inference may be technically possible but sustained RAM headroom is unverified. GPU capacity while production is idle cannot be reserved when production starts loading or generating. Do not start a second local GPU workload based on that snapshot.
 

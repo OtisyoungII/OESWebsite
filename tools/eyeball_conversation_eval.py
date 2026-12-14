@@ -25,12 +25,26 @@ def command_output(*args):
         return None
 
 
+def mac_pressure_level():
+    return command_output('/usr/sbin/sysctl', '-n', 'kern.memorystatus_vm_pressure_level')
+
+
+def require_normal_mac_pressure():
+    if sys.platform == 'darwin':
+        level = mac_pressure_level()
+        if level != '1':
+            raise ValueError(f'Mac memory pressure is not normal (level {level or "unavailable"}).')
+
+
 def resource_sample():
     sample = {'platform': platform.system(), 'logical_cpus': os.cpu_count(),
               'evaluator_cpu_s': time.process_time()}
     if hasattr(os, 'getloadavg'):
         sample['host_load_average'] = list(os.getloadavg())
     if sys.platform == 'darwin':
+        level = mac_pressure_level()
+        if level and level.isdecimal():
+            sample['mac_memory_pressure_level'] = int(level)
         total = command_output('sysctl', '-n', 'hw.memsize')
         if total and total.isdecimal():
             sample['unified_memory_total_bytes'] = int(total)
@@ -105,6 +119,16 @@ class EvaluationProvider:
         self.port = port
         self.fixture = fixture
         self.calls = []
+        self.memory_pressure_blocked = False
+
+    def check_memory_pressure(self):
+        if self.memory_pressure_blocked:
+            raise ValueError('A previous memory pressure check stopped this turn.')
+        try:
+            require_normal_mac_pressure()
+        except ValueError:
+            self.memory_pressure_blocked = True
+            raise
 
     def stream(self, messages):
         from chat.providers import ChatEvent, NoRedirect, bounded_lines, open_response
@@ -119,13 +143,18 @@ class EvaluationProvider:
             yield ChatEvent('done', {})
             return
 
+        self.check_memory_pressure()
         data = json.dumps({'model': MODEL, 'messages': messages, 'stream': True,
                            'options': {'num_ctx': CONTEXT_BUDGET, **GENERATION}}).encode()
         req = Request(f'http://127.0.0.1:{self.port}/api/chat', data=data,
                       headers={'Content-Type': 'application/json'})
         opener = build_opener(ProxyHandler({}), NoRedirect())
         with open_response(opener, req, 10) as response:
+            next_pressure_check = time.monotonic() + 2
             for line in bounded_lines(response, started, 90):
+                if sys.platform == 'darwin' and time.monotonic() >= next_pressure_check:
+                    self.check_memory_pressure()
+                    next_pressure_check = time.monotonic() + 2
                 record = json.loads(line)
                 if record.get('error'):
                     raise ValueError('Ollama evaluation failed')
@@ -178,6 +207,7 @@ def evaluate(case, port, fixture, architecture):
             'sse': [e.kind for e in stream], 'telemetry': events, 'tool_selection': requests,
             'provider_calls': provider.calls, 'elapsed_s': time.monotonic() - started,
             'first_visible_s': first_visible,
+            'memory_pressure_blocked': provider.memory_pressure_blocked,
             'exclude_exchange': any(e.kind == 'done' and e.data.get('history') == 'exclude_exchange'
                                     for e in stream)}
 
@@ -229,6 +259,10 @@ def main():
                 'architecture': args.architecture, 'fixture': args.fixture}
     if not args.fixture:
         try:
+            require_normal_mac_pressure()
+        except ValueError as error:
+            parser.error(str(error))
+        try:
             metadata.update(verify_model(port, args.expected_digest, args.expected_version))
         except (OSError, KeyError, TypeError, ValueError):
             parser.error('The isolated listener, digest, or version could not be verified.')
@@ -246,6 +280,10 @@ def main():
                     result['resources'] = resource_sample()
                 output.write(json.dumps(result, ensure_ascii=False) + '\n')
                 output.flush()
+                if (not args.fixture and sys.platform == 'darwin'
+                        and (result['memory_pressure_blocked']
+                             or result['resources'].get('mac_memory_pressure_level') != 1)):
+                    raise SystemExit('Stopped after recording the turn because Mac memory pressure could not be confirmed normal.')
                 if not args.fixture and ('error' in result['sse'] or 'done' not in result['sse']):
                     raise SystemExit('Incomplete or failed turn. No retry.')
                 history = update_history(history, message, result)

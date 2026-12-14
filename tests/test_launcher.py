@@ -1,6 +1,7 @@
 import io
 import json
 import os
+import sys
 import tempfile
 import time
 import unittest
@@ -11,10 +12,7 @@ from unittest.mock import Mock, patch
 from oes_core_launcher.config import LauncherConfig
 from oes_core_launcher.controller import (CoreController, probe_ollama,
                                            start_ollama_application)
-from oes_core_launcher.instance import SingleInstance
 from oes_core_launcher.install_shortcut import shortcut_metadata, shortcut_script
-from oes_core_launcher.provision import (INVALID, MISMATCH, SAVE_FAILED, SUCCESS,
-                                         ProvisioningSession)
 
 
 DIGEST = 'ab' * 32
@@ -74,37 +72,6 @@ class LauncherTests(unittest.TestCase):
                               ollama_starter=starter, readiness_attempts=2,
                               readiness_interval=0, readiness_sleep=lambda _: None,
                               telemetry_store=False)
-
-    def test_provisioning_matching_values_save_once(self):
-        store = RecordingCredentialStore()
-        session = ProvisioningSession(config(), store)
-        secret = 'cd' * 32
-        self.assertEqual(session.save(secret, secret), (True, SUCCESS))
-        self.assertEqual(store.writes, [(secret, config().worker_id)])
-
-    def test_provisioning_mismatch_invalid_and_cancel_save_nothing(self):
-        for first, second, expected in (
-                ('cd' * 32, 'ef' * 32, MISMATCH),
-                ('not-a-valid-key', 'not-a-valid-key', INVALID)):
-            with self.subTest(expected=expected):
-                store = RecordingCredentialStore()
-                session = ProvisioningSession(config(), store)
-                self.assertEqual(session.save(first, second), (False, expected))
-                self.assertEqual(store.writes, [])
-        store = RecordingCredentialStore()
-        session = ProvisioningSession(config(), store)
-        self.assertFalse(session.cancel())
-        self.assertEqual(store.writes, [])
-
-    def test_provisioning_never_exposes_secret_in_messages_or_output(self):
-        secret = 'cd' * 32
-        store = RecordingCredentialStore(ValueError(secret))
-        output = io.StringIO()
-        with redirect_stdout(output), redirect_stderr(output):
-            result = ProvisioningSession(config(), store).save(secret, secret)
-        self.assertEqual(result, (False, SAVE_FAILED))
-        self.assertNotIn(secret, output.getvalue())
-        self.assertNotIn(secret, repr(result))
 
     def test_configuration_validation_and_loading(self):
         config().validate()
@@ -316,7 +283,10 @@ class LauncherTests(unittest.TestCase):
         self.assertEqual(probe_ollama(config(), SequenceOpener([tags, running])),
                          'Available; llama3.2 loaded')
 
+    @unittest.skipUnless(sys.platform == 'win32', 'uses Windows msvcrt file locking')
     def test_duplicate_instance_lock(self):
+        from oes_core_launcher.instance import SingleInstance
+
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / 'launcher.lock'
             first, second = SingleInstance(path), SingleInstance(path)
@@ -364,6 +334,46 @@ class LauncherTests(unittest.TestCase):
         self.assertEqual(first.count('Install-OesCoreShortcut (Join-Path'), 2)
         self.assertNotIn('Start-Process', first)
 
+
+class ProvisioningTests(unittest.TestCase):
+    def setUp(self):
+        try:
+            from tkinter import messagebox
+        except (ImportError, OSError) as error:
+            self.skipTest(f'Tk could not be loaded: {error}')
+        from oes_core_launcher import provision
+        self.provision = provision
+
+    def test_provisioning_matching_values_save_once(self):
+        store = RecordingCredentialStore()
+        session = self.provision.ProvisioningSession(config(), store)
+        secret = 'cd' * 32
+        self.assertEqual(session.save(secret, secret), (True, self.provision.SUCCESS))
+        self.assertEqual(store.writes, [(secret, config().worker_id)])
+
+    def test_provisioning_mismatch_invalid_and_cancel_save_nothing(self):
+        for first, second, expected in (
+                ('cd' * 32, 'ef' * 32, self.provision.MISMATCH),
+                ('not-a-valid-key', 'not-a-valid-key', self.provision.INVALID)):
+            with self.subTest(expected=expected):
+                store = RecordingCredentialStore()
+                session = self.provision.ProvisioningSession(config(), store)
+                self.assertEqual(session.save(first, second), (False, expected))
+                self.assertEqual(store.writes, [])
+        store = RecordingCredentialStore()
+        session = self.provision.ProvisioningSession(config(), store)
+        self.assertFalse(session.cancel())
+        self.assertEqual(store.writes, [])
+
+    def test_provisioning_never_exposes_secret_in_messages_or_output(self):
+        secret = 'cd' * 32
+        store = RecordingCredentialStore(ValueError(secret))
+        output = io.StringIO()
+        with redirect_stdout(output), redirect_stderr(output):
+            result = self.provision.ProvisioningSession(config(), store).save(secret, secret)
+        self.assertEqual(result, (False, self.provision.SAVE_FAILED))
+        self.assertNotIn(secret, output.getvalue())
+        self.assertNotIn(secret, repr(result))
 
 if __name__ == '__main__':
     unittest.main()

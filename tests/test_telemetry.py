@@ -1,6 +1,7 @@
 import json
 from contextlib import closing
 import sqlite3
+import sys
 import tempfile
 import threading
 import time
@@ -12,7 +13,6 @@ from chat.worker_relay import TelemetryBuffer, WorkerRelay, RelayError
 from oes_core_launcher.controller import CoreStatus
 from oes_core_launcher.telemetry import (TelemetryStore, activity_text, console_view,
                                          copy_text, format_diagnostics, format_tab)
-from oes_core_launcher.ui import telemetry_refresh_allowed
 from oes_telemetry import (MAX_ACK_EVENTS, MAX_BATCH_BYTES, MAX_BATCH_EVENTS,
                            EVENT_TYPES, make_event, validate_batch, validate_event)
 from worker.client import OutboundWorker
@@ -171,10 +171,21 @@ class StorageTests(unittest.TestCase):
         self.assertNotIn('private', activity_text(snapshot['events'][0]))
         with self.assertRaises(ValueError): self.store.snapshot('invalid')
 
-    def test_empty_state_and_hidden_ui_refresh_policy(self):
+    def test_empty_state(self):
         snapshot = self.store.snapshot('today')
         self.assertEqual(snapshot['metrics'], {})
         self.assertEqual(snapshot['latency']['samples'], 0)
+
+    @unittest.skipUnless(sys.platform == 'win32', 'requires the Windows launcher UI')
+    def test_hidden_ui_refresh_policy(self):
+        try:
+            from tkinter import ttk
+            from PIL import Image
+            import pystray
+        except (ImportError, OSError) as error:
+            self.skipTest(f'Optional launcher UI dependency could not be loaded: {error}')
+        from oes_core_launcher.ui import telemetry_refresh_allowed
+
         self.assertFalse(telemetry_refresh_allowed('withdrawn'))
         self.assertFalse(telemetry_refresh_allowed('iconic'))
         self.assertTrue(telemetry_refresh_allowed('normal'))
