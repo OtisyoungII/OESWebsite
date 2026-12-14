@@ -25,7 +25,7 @@ from .capabilities import (CapabilityDenied, CapabilityRegistry, PUBLIC_LOOKUP,
                            validate_external_identity_scope)
 from .localization import DEFAULT_LOCALE, deterministic_response, response_language_instruction
 from .clarification import ClarificationAnalyzer
-from .commercial import commercial_reply
+from .commercial import commercial_reply, scoping_anchor, validate_scoping_reply
 
 SAFE_ERROR = "Eyeball is temporarily unavailable. Please try again shortly."
 INVALID_RESPONSE_REASONS = frozenset({
@@ -135,6 +135,13 @@ class ChatService:
         state, continuity = SituationAnalyzer().analyze(message, history, context)
         service_reply = (commercial_reply(message, history)
                          if locale == DEFAULT_LOCALE and not state.serious else None)
+        scope = (scoping_anchor(message, history) if locale == DEFAULT_LOCALE and not service_reply
+                 and not state.serious and not state.requires_oes_facts
+                 and state.response_action in ('answer', 'playful_reply', 'character_reply') else None)
+        if scope:
+            state = replace(state, interaction_kind='conversation', tone='professional',
+                            humor_allowed=False, grounding_mode='truthful_no_new_oes_facts',
+                            response_action='answer')
         if service_reply:
             state = replace(state, interaction_kind='oes_question', tone='informative',
                             humor_allowed=False, requires_oes_facts=True,
@@ -142,7 +149,7 @@ class ChatService:
         server_company_guidance = needs_server_company_guidance(message, state)
         prior_lookup = (continuity_store.consume(continuation, locale)
                         if continuity_store is not None and continuation else None)
-        inherited_lookup = bool(not server_company_guidance and prior_lookup
+        inherited_lookup = bool(not server_company_guidance and not scope and prior_lookup
                                 and is_lookup_followup(message, state))
         if inherited_lookup:
             state = replace(state, interaction_kind='current_public_information',
@@ -168,6 +175,11 @@ class ChatService:
             instruction += '\n' + FACTUAL_DISCIPLINE
         instruction += '\n' + response_language_instruction(locale)
 
+        if scope:
+            instruction += (
+                f'\nThe visitor is scoping a possible {scope[1]}. Offer a practical conditional '
+                'next step for the stated workflow. The earlier user message identifies the topic '
+                'only. Do not claim OES will deliver, quote pricing, or promise results.')
         if state.response_action == 'character_reply':
             instruction += '\n' + character_style_instruction(message)
 
@@ -181,7 +193,7 @@ class ChatService:
         # hypothetical turns retain only conversational exchanges, excluding earlier
         # grounded requests and their deterministic assistant fallbacks.
         model_history = ([] if state.requires_oes_facts or external_identity
-                         else conversational_history(history))
+                         else [scope[0]] if scope else conversational_history(history))
 
         self.telemetry('request_accepted', request_id=request_id, outcome='accepted')
         self.telemetry('situation_classified', request_id=request_id,
@@ -492,7 +504,8 @@ class ChatService:
             for attempt in range(2):
                 active_attempt = attempt + 1
                 candidate = provider_candidate(messages, active_attempt)
-                hard_failures = validate_character_safety(candidate)
+                hard_failures = (*validate_character_safety(candidate),
+                                 *(validate_scoping_reply(candidate) if scope else ()))
                 if not hard_failures:
                     yield from emit(candidate, last_chunks)
                     return
@@ -511,6 +524,8 @@ class ChatService:
                         'feelings, desires, independent goals, percentages, probabilities, odds, '
                         'rankings, or quantitative confidence. Preserve a natural concise answer.'
                     )
+                    if scope:
+                        correction += ' Offer conditional project advice without speaking as or about OES.'
                     messages = fit_messages(instruction + correction, model_history, message)
             raise ServiceFailure('response_validation_exhausted')
 
