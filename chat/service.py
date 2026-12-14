@@ -178,7 +178,8 @@ items by size. Selecting an item could show its available colours.""" if scope e
 
         if not external_identity and not scope:
             instruction += observation_contract(observed, interpretation)
-        instruction += '\n' + response_contract(state, continuity)
+        # The general contract includes first-person character instructions.
+        instruction += '\n' + ('tone=professional' if scope else response_contract(state, continuity))
         if not serious and not state.requires_oes_facts:
             instruction += '\n' + FACTUAL_DISCIPLINE
         instruction += '\n' + response_language_instruction(locale)
