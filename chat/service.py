@@ -27,7 +27,7 @@ from .capabilities import (CapabilityDenied, CapabilityRegistry, PUBLIC_LOOKUP,
                            validate_external_identity_scope)
 from .localization import DEFAULT_LOCALE, deterministic_response, response_language_instruction
 from .clarification import ClarificationAnalyzer
-from .commercial import commercial_reply, scoping_anchor, validate_scoping_reply
+from .commercial import commercial_reply, scoping_anchor, scoping_fallback, validate_scoping_reply
 
 SAFE_ERROR = "Eyeball is temporarily unavailable. Please try again shortly."
 INVALID_RESPONSE_REASONS = frozenset({
@@ -204,7 +204,7 @@ items by size. Selecting an item could show its available colours.""" if scope e
                 'only. Describe the proposed feature from the visitor’s perspective in two '
                 'short sentences. Start with what the visitor could do, then describe the '
                 'next step. No first person, company references, statements about provider '
-                'capabilities, pricing or delivery promises.')
+                'capabilities, or claims about dates, prices, contract terms, or approval of the project.')
         if state.response_action == 'character_reply':
             instruction += '\n' + character_style_instruction(message)
 
@@ -575,7 +575,10 @@ items by size. Selecting an item could show its available colours.""" if scope e
                         'rankings, or quantitative confidence. Preserve a natural concise answer.'
                     )
                     if scope:
-                        correction += ' Offer conditional project advice without speaking as or about OES.'
+                        correction = ('\nRewrite as a conditional workflow example. Do not speak for a company '
+                                      'or assert delivery dates, guarantees, prices, free services, contract '
+                                      'inclusions, or approvals. Describe what a visitor could do.')
+                        active_attempt = 2
                     elif visitor_advice:
                         correction += self.discovery_experiment.advice_instruction()
                     messages = fit_messages(instruction + correction, model_history, message)
@@ -589,6 +592,9 @@ items by size. Selecting an item could show its available colours.""" if scope e
                 category = 'context_budget'
             LOG.warning('chat request failed request_id=%s attempt=%s category=%s',
                         request_id, active_attempt, category)
+            if scope and active_attempt == 2 and category not in {'cancellation', 'result_rejection_obsolete'}:
+                yield from emit(scoping_fallback(message, scope[1]))
+                return
             safe_reason = category if category in {
                 'context_budget', 'worker_unavailable_busy', 'relay_ownership_lease',
                 'job_deadline', 'model_readiness_digest', 'ollama_connect_failure',

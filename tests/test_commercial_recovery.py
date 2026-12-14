@@ -164,6 +164,108 @@ class CommercialRecoveryTests(unittest.TestCase):
         assert reply == 'A booking form could be a useful first step.'
         assert provider.stream.call_count == 2
 
+    def test_scoping_rejects_commitments_without_explicit_company_authority(self):
+        from chat.commercial import validate_scoping_reply
+
+        for draft in (
+            'Your booking website will be live by Friday.',
+            'The booking website is included at no charge.',
+            'Your company has a confirmed launch date next Friday.',
+            'The website can be delivered by Friday.',
+            'You’ll have your website by Friday.',
+            'You can expect the site to be ready by Friday.',
+            'If that works for you, your project will be delivered by **Friday**.',
+            'Delivery by Friday is guaranteed.',
+            'Completion is guaranteed.',
+            'Your website would cost $500.',
+            'Your mobile app will cost you only 500 dollars.',
+            'Visitors could book an appointment.\n- **Price:** $500',
+            'The total is $500.',
+            'It will be only $500.',
+            'The setup is complimentary.',
+            'The website comes with free hosting.',
+            'Included at no charge.',
+            'It’s covered under your existing agreement.',
+            'It’s part of the agreed scope.',
+            'Your package includes the booking integration.',
+            'This project has already been signed off.',
+            'Your proposal has the go-ahead.',
+            'Approval has been secured.',
+            'You’re approved to proceed.',
+            'Check whether your package includes booking. The delivery date is Friday.',
+            'Delivery: Friday.',
+            'Delivery is set for Friday.',
+        ):
+            with self.subTest(draft=draft):
+                self.assertEqual(validate_scoping_reply(draft), ('unverified_project_commitment',))
+
+    def test_scoping_allows_dates_prices_and_scheduling_in_workflow_advice(self):
+        from chat.commercial import validate_scoping_reply
+
+        for draft in (
+            'A booking form could be a useful first step.',
+            'Try a Friday pilot if staff can test the booking flow first.',
+            'Visitors could choose Friday from the available appointment slots.',
+            'If a class costs $20, display that amount before the visitor confirms.',
+            'A tool with a free tier could work for a small trial.',
+            'Booking tools often charge a monthly fee. Compare that with per-booking pricing.',
+            'Set a target launch date after testing the booking and cancellation flows.',
+            'For example, a venue could charge $20 for a workshop and offer a free cancellation window.',
+            'When a booking is approved, send the visitor a confirmation with the date and time.',
+            'Your website will show open slots and send a confirmation after a visitor books.',
+            'It will launch a confirmation screen after the visitor submits the form.',
+            'Check whether your package includes booking before paying for another tool.',
+            'If the booking website is included at no charge, compare ongoing maintenance fees.',
+        ):
+            with self.subTest(draft=draft):
+                self.assertEqual(validate_scoping_reply(draft), ())
+
+    def test_scoping_buffers_and_rechecks_the_correction_in_both_modes(self):
+        from chat import discovery_experiment
+
+        history = [{'role': 'user', 'content': CONVERSATION[1]}]
+        for experiment in (None, discovery_experiment):
+            with self.subTest(proposal=experiment is not None):
+                provider, telemetry = Mock(), Mock()
+                provider.stream.side_effect = [
+                    iter((ChatEvent('delta', {'text': 'A form could collect a date. Your booking web'}),
+                          ChatEvent('delta', {'text': 'site will be live by Friday.'}), ChatEvent('done', {}))),
+                    iter((ChatEvent('delta', {'text': 'The booking website is included at no charge.'}),
+                          ChatEvent('done', {}))),
+                ]
+                service = ChatService(provider, capabilities=Mock(), telemetry=telemetry,
+                                      discovery_experiment=experiment)
+                reply, _ = run(service, 'Could it handle bookings?', history)
+                self.assertIn('A booking form could collect a preferred date and time', reply)
+                self.assertIn('Should visitors choose from available slots or request a time?', reply)
+                self.assertNotIn('Friday', reply)
+                self.assertNotIn('charge', reply)
+                self.assertEqual(provider.stream.call_count, 2)
+                reasons = [(call.kwargs['attempt'], call.kwargs['reason'])
+                           for call in telemetry.call_args_list if call.args[0] == 'validation_rejected']
+                self.assertEqual(reasons, [(1, 'unverified_project_commitment'),
+                                           (2, 'unverified_project_commitment')])
+
+    def test_scoping_can_accept_a_safe_retry_or_fall_back_on_an_incomplete_retry(self):
+        history = [{'role': 'user', 'content': CONVERSATION[1]}]
+        safe = 'A booking form could be a useful first step.'
+        for events, expected in (
+            ((ChatEvent('delta', {'text': safe}), ChatEvent('done', {})), safe),
+            ((ChatEvent('delta', {'text': 'The new price is'}),), 'A booking form could collect'),
+            ((ChatEvent('done', {}),), 'A booking form could collect'),
+        ):
+            with self.subTest(complete=len(events) == 2):
+                provider = Mock()
+                provider.stream.side_effect = [
+                    iter((ChatEvent('delta', {'text': 'This project has been approved.'}), ChatEvent('done', {}))),
+                    iter(events),
+                ]
+                service = ChatService(provider, capabilities=Mock())
+                reply, _ = run(service, 'Could it handle bookings?', history)
+                self.assertTrue(reply.startswith(expected))
+                self.assertNotIn('new price', reply)
+                self.assertEqual(provider.stream.call_count, 2)
+
     def test_commercial_service_scope_and_contextual_slots_coexist(self):
         from chat import discovery_experiment
 

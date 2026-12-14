@@ -36,11 +36,96 @@ SCOPE_AUTHORITY = re.compile(
     r"\b(?:we|our|ours|us|i|my|me|"
     r"on (?:our|the company['’]s) behalf)\b", re.I)
 
+# Match assertions about the proposed work or its terms. Dates, amounts and
+# pricing vocabulary on their own are also common in legitimate workflow advice.
+SCOPE_PROJECT = (
+    r"(?:(?:your|the|this)\s+(?:(?:new|proposed|custom|booking|scheduling|online|web|mobile)\s+){0,3}"
+    r"(?:project|site|web\s*site|app|application|integration|feature|setup|build|launch|"
+    r"delivery|proposal|quote|contract|scope|plan|package|order|request|budget|work)|this|that|it)"
+)
+SCOPE_DELIVERY = (
+    r"(?:go\s+live|(?:launch|ship|roll\s+out)(?=\s*(?:$|[.!?,;]|\b(?:by|on|in|within|before|next|tomorrow)\b))|"
+    r"be\s+(?:built|completed|delivered|deployed|finished|launched|live|ready|released|shipped))"
+)
+SCOPE_STATUS = (
+    r"(?:approved|accepted|authorized|confirmed|finalized|guaranteed|signed(?:\s+off)?|"
+    r"green[- ]?(?:lit|lighted)|given\s+the\s+green\s+light|cleared\s+to\s+proceed|locked\s+in|committed)"
+)
+SCOPE_AMOUNT = r"(?:[$€£]\s*\d|(?:USD|EUR|GBP)\s*\d|\d[\d,.]*\s*(?:dollars?|euros?|pounds?|bucks?))"
+SCOPE_DATE = r"(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|tomorrow|next\s+\w+|\d)"
+SCOPE_DEADLINE = rf"(?:by|on|before|within|in|no\s+later\s+than)\s+(?:{SCOPE_DATE}|this\s+\w+)"
+SCOPE_COMMITMENT = re.compile(rf"""
+    \b{SCOPE_PROJECT}(?:\s+(?:will|shall|is\s+going\s+to)\s+(?:definitely\s+)?|
+                        ['’]ll\s+){SCOPE_DELIVERY}\b
+    | \b{SCOPE_PROJECT}\s+(?:can\s+{SCOPE_DELIVERY}|is\s+due)\s+{SCOPE_DEADLINE}
+    | \byou(?:\s+will|['’]ll)\s+(?:have|get|receive)\s+{SCOPE_PROJECT}\s+{SCOPE_DEADLINE}
+    | \byou\s+can\s+expect\s+{SCOPE_PROJECT}\s+to\s+{SCOPE_DELIVERY}\s+{SCOPE_DEADLINE}
+    | \b{SCOPE_PROJECT}\s+(?:is|has\s+(?:already\s+)?been)\s+(?:already\s+)?
+         (?:(?:set|scheduled|booked|slated|expected)\s+(?:to\s+{SCOPE_DELIVERY}|
+         for\s+(?:launch|delivery|completion))|{SCOPE_STATUS})\b
+    | \b(?:launch|delivery|completion|go[- ]live)\s+(?:date|deadline|slot)\s+
+         (?:is|has\s+been)\s+(?:(?:already\s+)?(?:{SCOPE_STATUS}|set|reserved)\b|
+         (?:on\s+)?{SCOPE_DATE})
+    | \b(?:delivery|completion|launch|approval|sign[- ]off)\s+(?:is|has\s+(?:already\s+)?been)\s+
+         (?:already\s+)?(?:{SCOPE_STATUS}|granted|secured|received)\b
+    | \b(?:delivery|completion|launch)\s+is\s+(?:set|scheduled|reserved)\s+for\s+{SCOPE_DATE}
+    | \b(?:guaranteed|confirmed)\s+(?:delivery|completion|launch|approval|go[- ]live)\b
+    | \b(?:delivery|completion|launch|go[- ]live)\s+(?:by|on|before|within)\s+
+         [^.!?;\n]{{1,40}}\s+is\s+(?:guaranteed|confirmed)\b
+    | \b{SCOPE_PROJECT}\s+(?:has|got)\s+(?:(?:already|officially)\s+)?
+         (?:(?:a\s+)?confirmed\s+(?:launch|delivery|completion)\s+date|
+         (?:the\s+)?(?:go[- ]ahead|approval|green\s+light|sign[- ]off))\b
+    | \byou(?:\s+are|['’]re)\s+(?:already\s+)?(?:approved|authorized|cleared)\s+to\s+
+         (?:proceed|start|begin|launch)\b
+    | \b{SCOPE_PROJECT}\s+(?:(?:(?:will|would)\s+)?costs?\s+(?:you\s+)?(?:(?:just|only|about)\s+)?
+         (?:{SCOPE_AMOUNT}|nothing\b)|(?:is|will\s+be)\s+
+         (?:free\b(?!\s+to\b)|at\s+no\s+(?:charge|cost)\b|complimentary\b|
+         (?:priced|quoted|estimated)\s+at\s+{SCOPE_AMOUNT}|(?:(?:just|only)\s+)?{SCOPE_AMOUNT}))
+    | \b(?:(?:your|the)\s+(?:price|total|fee|rate)|(?:the\s+)?(?:agreed|fixed|quoted|confirmed)\s+
+         (?:price|total|fee|rate))\s+(?:is|will\s+be)\s+{SCOPE_AMOUNT}
+    | (?:\b{SCOPE_PROJECT}\s+)?\b(?:is|are|will\s+be|comes?)\s+(?:already\s+)?
+         (?:included|covered|bundled|provided)\s+
+         (?:at\s+(?:no|zero)\s+(?:(?:extra|additional)\s+)?(?:charge|cost)|(?:for\s+)?free(?:\s+of\s+charge)?|
+         (?:in|under|with|by)\s+(?:your|the|this|an?|existing)\s+
+         (?:(?:current|existing|signed|base|standard)\s+)?
+         (?:contract|agreement|package|plan|scope|quote|subscription))\b
+    | \byour\s+(?:contract|agreement|package|plan|quote|subscription)\s+
+         (?:already\s+)?(?:includes?|covers?|comes\s+with)\b
+    | \b{SCOPE_PROJECT}\s+(?:(?:includes?|comes\s+with)\s+(?:free|complimentary)\s+
+         (?:setup|implementation|integration|hosting|support|maintenance)|
+         (?:is|will\s+be)\s+part\s+of\s+(?:your|the)\s+(?:agreed\s+)?(?:scope|contract|package|agreement))\b
+    | ^[^\S\n]*(?:[-+]\s+)?(?:included\s+at\s+no\s+(?:charge|cost)|
+         no\s+(?:extra\s+)?charge\s+for\s+{SCOPE_PROJECT})\b
+    | ^[^\S\n]*(?:[-+]\s+)?(?:approved|authorized|signed\s+off)[^\S\n]*[.!]?[^\S\n]*$
+    | ^[^\S\n]*(?:(?:[-+]|\d+[.)])\s+)?
+         (?:price|quote|project\s+(?:cost|fee)|(?:delivery|launch|completion)(?:\s+date)?)\s*:\s*
+         (?:{SCOPE_AMOUNT}|free\b|no\s+charge\b|(?:on\s+)?{SCOPE_DATE})
+    """, re.I | re.X | re.M)
+SCOPE_QUALIFIER = re.compile(r'\b(?:if|whether|when|unless|(?:check|confirm|verify)\s+that)\s+\Z', re.I)
+
 
 def validate_scoping_reply(text):
     # Scoping prose has no authority to speak as or about OES. The server
     # renders all approved capability claims on the separate discovery path.
-    return ('oes_authority',) if SCOPE_AUTHORITY.search(text) else ()
+    plain = re.sub(r'[*_`]', '', text)
+    if not plain.strip():
+        return ('empty_scoping_reply',)
+    if SCOPE_AUTHORITY.search(plain):
+        return ('oes_authority',)
+    plain = re.sub(r"\b(it|that|this)['’]s\b", r'\1 is', plain, flags=re.I)
+    # "Check whether your package includes booking" leaves inclusion open.
+    if any(not SCOPE_QUALIFIER.search(plain, max(0, match.start() - 40), match.start())
+           for match in SCOPE_COMMITMENT.finditer(plain)):
+        return ('unverified_project_commitment',)
+    return ()
+
+
+def scoping_fallback(message, subject):
+    if re.search(r'\b(?:book\w*|schedul\w*|reserv\w*)\b', message, re.I):
+        return ('A booking form could collect a preferred date and time, then show how confirmation works. '
+                'Should visitors choose from available slots or request a time?')
+    return (f'A useful first step for the {subject} could be to map out the feature from the visitor’s point of view. '
+            'What should visitors be able to do first?')
 
 
 # The capability statements reflect the published Business Solutions page and
