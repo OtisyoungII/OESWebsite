@@ -21,6 +21,15 @@ class DiscoveryExperimentTests(unittest.TestCase):
         self.assertIn('trial lesson bookings', events[1].data['text'])
         self.assertIn('calls needed per lesson booked', events[1].data['text'])
 
+    def test_render_keeps_hosted_workflow_and_measure_out_of_sentence_templates(self):
+        draft = ('{"service":"intelligent_apps","action":"map",'
+                 '"workflow":"Repair appointment scheduling questions",'
+                 '"signal":"Question resolution rate"}')
+        self.assertEqual(discovery_experiment.render(draft),
+                         'OES develops intelligent applications that combine data, interfaces and conversational guidance.\n\n'
+                         'Map out this workflow.\n\nWorkflow — Repair appointment scheduling questions\n'
+                         'Progress measure — Question resolution rate')
+
     def test_invalid_or_untrusted_slots_cannot_replace_facts(self):
         for value in (
             'null', '{"service":"unverified","action":"map","workflow":"bookings","signal":"wait time"}',

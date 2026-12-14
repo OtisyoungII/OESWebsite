@@ -8,9 +8,9 @@ from .policy import OES_SERVICE_DESCRIPTIONS
 # Render a proposed action rather than an assertion about OES. Model text can
 # fill short workflow slots, but cannot supply company facts or whole sentences.
 ACTIONS = {
-    'map': 'Map out',
-    'pilot': 'Try a small pilot for',
-    'measure': 'Measure',
+    'map': 'Map out this workflow',
+    'pilot': 'Start with a small pilot',
+    'measure': 'Start by measuring this workflow',
 }
 SLOT = re.compile(r"[A-Za-z][A-Za-z0-9'-]*(?: [A-Za-z0-9][A-Za-z0-9'-]*){0,9}")
 UNSAFE_SLOT = re.compile(
@@ -47,6 +47,5 @@ def render(candidate):
     if any(not isinstance(slot, str) or len(slot) > 80 or not SLOT.fullmatch(slot)
            or UNSAFE_SLOT.search(slot) for slot in (workflow, signal)):
         return None
-    suggestion = (f'One small step: {ACTIONS[action].lower()} {workflow}. '
-                  f'Would {signal} be a useful way to track progress?')
+    suggestion = f'{ACTIONS[action]}.\n\nWorkflow — {workflow}\nProgress measure — {signal}'
     return f'{OES_SERVICE_DESCRIPTIONS[service]}\n\n{suggestion}' if service else suggestion
