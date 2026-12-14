@@ -1,3 +1,4 @@
+import json
 import unittest
 from unittest.mock import Mock
 
@@ -45,6 +46,15 @@ class DiscoveryExperimentTests(unittest.TestCase):
                          'OES develops intelligent applications that combine data, interfaces and conversational guidance.\n\n'
                          'Map out this workflow.\n\nWorkflow — Repair appointment scheduling questions\n'
                          'Progress measure — Question resolution rate')
+
+    def test_null_is_only_optional_for_signal_and_service(self):
+        proposal = dict(service=None, action='map', workflow='bookings', signal=None)
+        expected = 'Map out this workflow.\n\nWorkflow — bookings'
+        for value in (None, 'null', ' NULL '):
+            self.assertEqual(discovery_experiment.render(json.dumps(dict(proposal, signal=value))), expected)
+        for change in (dict(workflow='null'), dict(signal=False), dict(service='null'),
+                       dict(signal='null bookings'), dict(action=None)):
+            self.assertIsNone(discovery_experiment.render(json.dumps(dict(proposal, **change))))
 
     def test_invalid_or_untrusted_slots_cannot_replace_facts(self):
         for value in (

@@ -69,8 +69,12 @@ def render(candidate):
         return None
     if not isinstance(action, str) or action not in ACTIONS:
         return None
+    # Some providers serialize the optional missing value as a string.
+    if isinstance(signal, str) and signal.strip().casefold() == 'null':
+        signal = None
     slots = (workflow,) if signal is None else (workflow, signal)
     if any(not isinstance(slot, str) or len(slot) > 80 or not SLOT.fullmatch(slot)
+           or re.search(r'\bnull\b', slot, re.I)
            or UNSAFE_SLOT.search(slot) or OES_FACTS.search(slot) for slot in slots):
         return None
     suggestion = f'{ACTIONS[action]}.\n\nWorkflow — {workflow}'
