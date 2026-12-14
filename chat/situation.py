@@ -151,6 +151,23 @@ CURRENT_PRICE_REQUEST = re.compile(
     r"^\s*(?:what(?:'s| is)\s+)?(?:the\s+)?(?:current|latest|live|today's)\s+"
     r"(?:market\s+)?price\s+(?:of|for)\s+", re.I)
 LOCATION_REQUIRED = re.compile(r'\b(?:near me|nearby|closest to me|around me)\b', re.I)
+VISITOR_WORKFLOW_OPENING = re.compile(
+    r'^\s*(?:(?:i|we)\s+(?:also\s+)?(?:run|rent|teach|own|operate|need|want|struggle)\b|'
+    r'how\s+(?:can|could|do|should)\s+(?:i|we)\b)', re.I)
+VISITOR_WORKFLOW_TASK = re.compile(
+    r'\b(?:bookings?|reservations?|appointments?|schedul(?:e|ing)|intake|'
+    r'book(?:ing)?\s+(?:classes|lessons|appointments|slots)|'
+    r'returning (?:students|visitors|customers)|repeat (?:visitors|questions|emails)|'
+    r'lessons?|seating|accessibility|faq)\b', re.I)
+VISITOR_PREPARATION = re.compile(
+    r'^\s*what\s+(?:would be worth|should (?:i|we))\s+(?:testing|test|checking|check|preparing|prepare)\b',
+    re.I)
+VISITOR_SCHEDULING_ADVICE = re.compile(
+    r'^\s*how\s+(?:can|could|do|should)\s+(?:i|we)\s+schedule\b', re.I)
+VISITOR_EVENT_DEADLINE = re.compile(
+    r'\bbefore (?:the|our) next (?:show|event|class)\s*[?.!]*\s*$', re.I)
+VISITOR_CUSTOMER_TERMS = re.compile(r'\b(?:customers?|users?)\b', re.I)
+COMPANY_CUSTOMER_REFERENCE = re.compile(r'\byour\s+(?:customers?|users?)\b', re.I)
 LOOKUP_FOLLOWUP = re.compile(
     r"^\s*(?:(?:let['’]?s do it|yes(?: please)?|check (?:that|it)|show me|go ahead|any others?)|"
     r'(?:and\s+[^.!?]{1,80}|what about\s+(?:today|tomorrow|now|that|it))|'
@@ -164,6 +181,44 @@ EXTERNAL_ENTITY_IDENTITY = re.compile(
     r'\b(?:trad(?:e|es|ing)|stock|market|shares?)\b'
     r'|\b(?:who|what)\b.{0,40}\b[A-Za-z]{1,10}\b.{0,30}\b(?:in trading|on the stock market)\b'
     r'|^\s*what\s+is\s+\$?(?-i:[A-Z]{1,5})\s*[?.!]*\s*$', re.I)
+
+
+def is_visitor_workflow(message, has_context, context):
+    """Treat a visitor's operations as advice without granting company or lookup authority."""
+    if (OES_FACTS.search(message) or COMPANY_CUSTOMER_REFERENCE.search(message)
+            or SERVICE_RESTRICTED.search(message)
+            or BUSINESS_SENSITIVE.search(message) or EMBEDDED_FACT_REQUEST.search(message)
+            or EXTERNAL_ENTITY_IDENTITY.search(message) or LOCATION_REQUIRED.search(message)
+            or THREAT_LANGUAGE.search(message)
+            or is_serious(VISITOR_CUSTOMER_TERMS.sub('', message), [], context)):
+        return False
+    preparation = has_context and VISITOR_PREPARATION.match(message)
+    lookup_text = VISITOR_EVENT_DEADLINE.sub('', message) if preparation else message
+    scheduling = VISITOR_SCHEDULING_ADVICE.match(lookup_text)
+    if scheduling:
+        lookup_text = lookup_text[scheduling.end():]
+    if CURRENT_PUBLIC_INFORMATION.search(lookup_text):
+        return False
+    if preparation:
+        return True
+    if VISITOR_WORKFLOW_OPENING.match(message) and VISITOR_WORKFLOW_TASK.search(message):
+        return True
+    return bool(has_context and re.match(
+        r'^\s*(?:i|we)\s+(?:also\s+)?(?:need|want)\s+to\s+(?:pilot|test|try)\b',
+        message, re.I))
+
+
+def recent_visitor_workflow(history, context):
+    """Keep only the latest uninterrupted sequence of visitor-authored workflow details."""
+    recent = []
+    for item in history:
+        if item['role'] != 'user':
+            continue
+        if is_visitor_workflow(item['content'], bool(recent), context):
+            recent.append(item)
+        else:
+            recent.clear()
+    return recent[-3:]
 
 
 def bounded_history(history):
@@ -207,7 +262,7 @@ def conversational_history(history):
 
 
 class SituationAnalyzer:
-    def analyze(self, message, history, context):
+    def analyze(self, message, history, context, *, visitor_workflow=False):
         history = bounded_history(history)
         user_messages = [x['content'] for x in history if x['role'] == 'user']
         previous_user = user_messages[-1] if user_messages else ''
@@ -229,6 +284,8 @@ class SituationAnalyzer:
                            or THREAT_LANGUAGE.search(message) or EMBEDDED_FACT_REQUEST.search(service_message)
                            or EXTERNAL_ENTITY_IDENTITY.search(message)))
         checked_message = VISITOR_OPERATIONS.sub('', message) if service_request else message
+        if visitor_workflow:
+            checked_message = VISITOR_CUSTOMER_TERMS.sub('', message)
         public_price = (not OES_FACTS.search(message) and not SERVICE_RESTRICTED.search(message)
                         and not EMBEDDED_FACT_REQUEST.search(message)
                         and CURRENT_PRICE_REQUEST.match(message))
@@ -249,6 +306,9 @@ class SituationAnalyzer:
         if serious:
             state = SituationState('serious', True, 'professional', False, True,
                                    'approved_fact_selection', 'concise', False, 'grounded_answer', 'high')
+        elif visitor_workflow:
+            state = SituationState('business_advice', False, 'thoughtful', False, False,
+                                   'truthful_no_new_oes_facts', 'concise', False, 'answer', 'high')
         elif service_request:
             state = SituationState('oes_question', False, 'informative', False, True,
                                    'approved_public_context', 'concise', False, 'answer', 'high',

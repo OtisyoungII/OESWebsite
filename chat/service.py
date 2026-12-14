@@ -14,7 +14,8 @@ from .situation import (SituationAnalyzer, response_contract, validate_playful,
                         validate_character_style, validate_character_safety,
                         character_correction, character_style_instruction, bounded_history,
                         conversational_history, is_lookup_followup,
-                        needs_server_company_guidance)
+                        needs_server_company_guidance, is_visitor_workflow,
+                        recent_visitor_workflow)
 from .observations import (ObservationState, infer, observation_contract,
                            log_observations, InitiationDecision)
 from .worker_protocol import CONTEXT_BUDGET, context_cost
@@ -134,11 +135,16 @@ class ChatService:
                 yield ChatEvent('done', {'history': 'exclude_exchange'})
                 return
         history = bounded_history(history)
-        state, continuity = SituationAnalyzer().analyze(message, history, context)
+        workflow_history = recent_visitor_workflow(history, context) if self.discovery_experiment else []
+        workflow_requested = bool(self.discovery_experiment and is_visitor_workflow(
+            message, bool(workflow_history), context))
+        state, continuity = SituationAnalyzer().analyze(
+            message, history, context, visitor_workflow=workflow_requested)
+        visitor_advice = workflow_requested and state.interaction_kind == 'business_advice'
         server_company_guidance = needs_server_company_guidance(message, state)
         prior_lookup = (continuity_store.consume(continuation, locale)
                         if continuity_store is not None and continuation else None)
-        inherited_lookup = bool(not server_company_guidance and prior_lookup
+        inherited_lookup = bool(not server_company_guidance and not visitor_advice and prior_lookup
                                 and is_lookup_followup(message, state))
         if inherited_lookup:
             state = replace(state, interaction_kind='current_public_information',
@@ -147,7 +153,7 @@ class ChatService:
         serious = state.serious
         external_identity = state.interaction_kind == 'external_entity_identity'
         instruction = SYSTEM_IDENTITY
-        if (not external_identity and not state.business_services
+        if (not external_identity and not state.business_services and not visitor_advice
                 and not (state.interaction_kind == 'conversation'
                          and state.response_action == 'reason_hypothetically')):
             instruction += "\n\n" + PUBLIC_CONTEXT
@@ -159,7 +165,7 @@ class ChatService:
                              InitiationDecision('stay_silent', 'user_request_precedence'))
             self.debug_logger.info('Eyeball situation %s', json.dumps(state.debug_fields()))
 
-        if not external_identity:
+        if not external_identity and not visitor_advice:
             instruction += observation_contract(observed, interpretation)
         instruction += '\n' + response_contract(state, continuity)
         if not serious and not state.requires_oes_facts:
@@ -182,6 +188,8 @@ class ChatService:
             instruction += "\n" + public_fact_selection_instruction(public_facts, max_facts=1)
         elif state.requires_oes_facts:
             instruction += "\n\n" + public_fact_selection_instruction(public_facts)
+        elif visitor_advice:
+            instruction += self.discovery_experiment.advice_instruction()
 
         # Grounded selection receives no untrusted conversation prose. Ordinary and
         # hypothetical turns retain only conversational exchanges, excluding earlier
@@ -189,7 +197,9 @@ class ChatService:
         model_history = ([] if state.requires_oes_facts or external_identity
                          else conversational_history(history))
 
-        if state.business_services:
+        if visitor_advice or (state.business_services and self.discovery_experiment):
+            model_history = workflow_history
+        elif state.business_services:
             model_history = [item for item in history[-4:] if item['role'] == 'user']
 
         self.telemetry('request_accepted', request_id=request_id, outcome='accepted')
@@ -503,6 +513,8 @@ class ChatService:
                 active_attempt = attempt + 1
                 candidate = provider_candidate(messages, active_attempt)
                 hard_failures = validate_character_safety(candidate)
+                if visitor_advice:
+                    hard_failures += self.discovery_experiment.validate_advice(candidate)
                 if not hard_failures:
                     yield from emit(candidate, last_chunks)
                     return
@@ -521,6 +533,8 @@ class ChatService:
                         'feelings, desires, independent goals, percentages, probabilities, odds, '
                         'rankings, or quantitative confidence. Preserve a natural concise answer.'
                     )
+                    if visitor_advice:
+                        correction += self.discovery_experiment.advice_instruction()
                     messages = fit_messages(instruction + correction, model_history, message)
             raise ServiceFailure('response_validation_exhausted')
 
