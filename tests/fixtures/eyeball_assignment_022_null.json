@@ -1,0 +1,61 @@
+{
+  "revision": "489dcc27e8092cf0ce45c56cf9db258ea67813e5",
+  "source_sha256": "35f7c13a3c9c8faa9df8d1c244d21ff51117f90271d196ef23ab5cfb2056e928",
+  "turns": [
+    {
+      "scenario": "pottery-booking",
+      "turn": 1,
+      "output": "OES designs and develops mobile and web applications, APIs and integrations.\n\nMap out this workflow.\n\nWorkflow — business needs assessment\nProgress measure — null",
+      "message": "What can OES do for my business?",
+      "routing": {
+        "interaction_kind": "oes_question",
+        "response_action": "answer",
+        "grounding_mode": "approved_public_context"
+      }
+    },
+    {
+      "scenario": "repair-scheduling",
+      "turn": 1,
+      "output": "OES designs and develops mobile and web applications, APIs and integrations.\n\nMap out this workflow.\n\nWorkflow — repair shop workflow\nProgress measure — null",
+      "message": "Could OES help with a repair shop?",
+      "routing": {
+        "interaction_kind": "oes_question",
+        "response_action": "answer",
+        "grounding_mode": "approved_public_context"
+      }
+    },
+    {
+      "scenario": "bicycle-rental",
+      "turn": 1,
+      "output": "OES designs and develops mobile and web applications, APIs and integrations.\n\nMap out this workflow.\n\nWorkflow — business needs\nProgress measure — null",
+      "message": "How could OES help my business?",
+      "routing": {
+        "interaction_kind": "oes_question",
+        "response_action": "answer",
+        "grounding_mode": "approved_public_context"
+      }
+    },
+    {
+      "scenario": "community-theater",
+      "turn": 1,
+      "output": "OES designs and develops mobile and web applications, APIs and integrations.\n\nMap out this workflow.\n\nWorkflow — application development\nProgress measure — null",
+      "message": "What does OES offer for our organization?",
+      "routing": {
+        "interaction_kind": "oes_question",
+        "response_action": "answer",
+        "grounding_mode": "approved_public_context"
+      }
+    },
+    {
+      "scenario": "banter-to-work",
+      "turn": 3,
+      "output": "OES designs and develops mobile and web applications, APIs and integrations.\n\nMap out this workflow.\n\nWorkflow — studio capabilities\nProgress measure — null",
+      "message": "How can OES help my studio?",
+      "routing": {
+        "interaction_kind": "oes_question",
+        "response_action": "answer",
+        "grounding_mode": "approved_public_context"
+      }
+    }
+  ]
+}

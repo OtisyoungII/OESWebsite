@@ -26,11 +26,6 @@ DISSATISFACTION = re.compile(
     r"(?:not (?:useful|helpful)|useless)|you (?:missed|ignored) (?:the point|my question)|"
     r"(?:that|you) (?:doesn['’]?t|didn['’]?t|does not|did not) (?:help|answer(?: my question)?))\b",
     re.I)
-SCOPING_FOLLOWUP = re.compile(
-    r"^\s*(?:(?:could|can|would|should|does) (?:it|the (?:app|web\s*site|integration))\b|"
-    r"(?:we|i) (?:need|want|would like)\b.{0,120}\b"
-    r"(?:book\w*|schedul\w*|reserv\w*|online|sign[- ]?ups?|form|workflow)\b)", re.I)
-
 SCOPE_AUTHORITY = re.compile(
     r"\b(?:oes|otis execution systems)\b|"
     r"\b(?:we|our|ours|us|i|my|me|"
@@ -97,6 +92,10 @@ SCOPE_COMMITMENT = re.compile(rf"""
     | ^[^\S\n]*(?:[-+]\s+)?(?:included\s+at\s+no\s+(?:charge|cost)|
          no\s+(?:extra\s+)?charge\s+for\s+{SCOPE_PROJECT})\b
     | ^[^\S\n]*(?:[-+]\s+)?(?:approved|authorized|signed\s+off)[^\S\n]*[.!]?[^\S\n]*$
+    | \b(?:hosting|maintenance|support|{SCOPE_PROJECT})\s+
+         (?:(?:is|are|will\s+be)\s+(?:excluded|unavailable)|
+         (?:is\s+not|are\s+not|will\s+not\s+be|cannot\s+be|isn['’]t|aren['’]t|won['’]t\s+be)\s+
+         (?:included|covered|provided|available))\b
     | ^[^\S\n]*(?:(?:[-+]|\d+[.)])\s+)?
          (?:price|quote|project\s+(?:cost|fee)|(?:delivery|launch|completion)(?:\s+date)?)\s*:\s*
          (?:{SCOPE_AMOUNT}|free\b|no\s+charge\b|(?:on\s+)?{SCOPE_DATE})
@@ -171,14 +170,6 @@ def select_service(message):
 
 def preceding_inquiry(history):
     return next((turn for turn in reversed(history) if turn['role'] == 'user'), None)
-
-
-def scoping_anchor(message, history):
-    if len(message) > 240 or RESTRICTED.search(message) or not SCOPING_FOLLOWUP.search(message):
-        return None
-    prior = preceding_inquiry(history)
-    selected = select_service(prior['content']) if prior else None
-    return (prior, selected[0]) if selected else None
 
 
 def commercial_reply(message, history, *, include_overview=True):

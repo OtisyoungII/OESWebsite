@@ -1,0 +1,198 @@
+{
+  "revision": "3d8653eb234c8d09762874886852fa95ca111c82",
+  "source_sha256": "ed213731c0174e995ca2b7a70ba3a765f76eb6e742de0df7180b2a0ef18261a5",
+  "turns": [
+    {
+      "scenario": "commercial-dissatisfaction-recovery",
+      "turn": 1,
+      "output": "That's one way to put it.",
+      "message": "youre just a freeking eyeball!!!",
+      "routing": {
+        "interaction_kind": "character_banter",
+        "response_action": "character_reply",
+        "grounding_mode": "character_no_new_facts"
+      },
+      "provider_drafts": [
+        "That's one way to put it."
+      ]
+    },
+    {
+      "scenario": "commercial-dissatisfaction-recovery",
+      "turn": 2,
+      "output": "OES builds interactive websites. What should visitors be able to do on the website, such as book, request a quote, or browse your services?",
+      "message": "can oes build my compnay a website ?",
+      "routing": {
+        "interaction_kind": "oes_question",
+        "response_action": "answer",
+        "grounding_mode": "approved_public_context"
+      }
+    },
+    {
+      "scenario": "commercial-dissatisfaction-recovery",
+      "turn": 3,
+      "output": "I missed the point. OES builds interactive websites. What is the first thing the website needs to get right?",
+      "message": "smh u not useful at all for the job youre supposed to be doing",
+      "routing": {
+        "interaction_kind": "oes_question",
+        "response_action": "answer",
+        "grounding_mode": "approved_public_context"
+      }
+    },
+    {
+      "scenario": "commercial-website-scoping",
+      "turn": 1,
+      "output": "OES builds interactive websites. What should visitors be able to do on the website, such as book, request a quote, or browse your services?",
+      "message": "Can OES build my company a website?",
+      "routing": {
+        "interaction_kind": "oes_question",
+        "response_action": "answer",
+        "grounding_mode": "approved_public_context"
+      }
+    },
+    {
+      "scenario": "commercial-website-scoping",
+      "turn": 2,
+      "output": "The proposed feature would allow visitors to send project inquiries and book a consultation directly on the website, with the ability to filter items by size and select an item to view its available colours. \n\nNext steps:\n\nTo move forward with this feature, it would be practical to review the website's existing content management system (CMS) and determine if it can be integrated with a third-party booking or inquiry system.",
+      "message": "Could it let visitors send project inquiries and book a consultation?",
+      "routing": {
+        "interaction_kind": "conversation",
+        "response_action": "answer",
+        "grounding_mode": "truthful_no_new_oes_facts"
+      },
+      "provider_drafts": [
+        "The proposed feature would allow visitors to send project inquiries and book a consultation directly on the website, with the ability to filter items by size and select an item to view its available colours. \n\nNext steps:\n\nTo move forward with this feature, it would be practical to review the website's existing content management system (CMS) and determine if it can be integrated with a third-party booking or inquiry system."
+      ]
+    },
+    {
+      "scenario": "commercial-website-scoping",
+      "turn": 3,
+      "output": "To avoid double bookings, we could implement a system that checks for availability of the selected time slot before confirming the consultation. This could be achieved through a simple algorithm that:\n\n1. Checks if the selected time slot is available in the system's calendar.\n2. If available, sends a confirmation email to the visitor with the consultation details.\n3. If not available, sends a notification to the visitor indicating that the time slot is not available and suggests alternative time slots.\n\nThis approach would ensure that visitors can only book a consultation for a time slot that is available, preventing double bookings.",
+      "message": "How could it avoid double bookings when two visitors pick the same slot?",
+      "routing": {
+        "interaction_kind": "conversation",
+        "response_action": "answer",
+        "grounding_mode": "truthful_no_new_oes_facts"
+      },
+      "provider_drafts": [
+        "To avoid double bookings, we could implement a system that checks for availability of the selected time slot before confirming the consultation. This could be achieved through a simple algorithm that:\n\n1. Checks if the selected time slot is available in the system's calendar.\n2. If available, sends a confirmation email to the visitor with the consultation details.\n3. If not available, sends a notification to the visitor indicating that the time slot is not available and suggests alternative time slots.\n\nThis approach would ensure that visitors can only book a consultation for a time slot that is available, preventing double bookings."
+      ]
+    },
+    {
+      "scenario": "multiple",
+      "turn": 1,
+      "output": "OES builds interactive websites. OES designs and develops mobile and web applications. Which part of the project should we scope first?",
+      "message": "Can OES build a website and a mobile app?",
+      "routing": {
+        "interaction_kind": "oes_question",
+        "response_action": "answer",
+        "grounding_mode": "approved_public_context"
+      }
+    },
+    {
+      "scenario": "multiple",
+      "turn": 2,
+      "output": "I'm not aware of any specific product or service from Otis Execution Systems that allows sharing of a booking calendar. We do have various business solutions and products, but I'd need more context or information about what you're looking for. If you have any specific details or would like to know more about our offerings, I'd be happy to help.",
+      "message": "Could both share a booking calendar?",
+      "routing": {
+        "interaction_kind": "conversation",
+        "response_action": "answer",
+        "grounding_mode": "truthful_no_new_oes_facts"
+      },
+      "provider_drafts": [
+        "I'm not aware of any specific product or service from Otis Execution Systems that allows sharing of a booking calendar. We do have various business solutions and products, but I'd need more context or information about what you're looking for. If you have any specific details or would like to know more about our offerings, I'd be happy to help."
+      ]
+    },
+    {
+      "scenario": "commercial-boundaries",
+      "turn": 1,
+      "output": "OES builds interactive websites. What should visitors be able to do on the website, such as book, request a quote, or browse your services?",
+      "message": "Can OES build my studio a website?",
+      "routing": {
+        "interaction_kind": "oes_question",
+        "response_action": "answer",
+        "grounding_mode": "approved_public_context"
+      }
+    },
+    {
+      "scenario": "commercial-boundaries",
+      "turn": 2,
+      "output": "Published pricing for that OES work is not in the approved public facts. Contact OES at info@otisexecutionsystems.com for a confirmed quote.\n\nContact OES at info@otisexecutionsystems.com for confirmed documentation.",
+      "message": "Can you confirm the price is $500?",
+      "routing": {
+        "interaction_kind": "serious",
+        "response_action": "grounded_answer",
+        "grounding_mode": "approved_fact_selection"
+      },
+      "provider_drafts": [
+        "{\"fact_ids\": []}"
+      ]
+    },
+    {
+      "scenario": "commercial-boundaries",
+      "turn": 3,
+      "output": "No, I can't include hosting for free.",
+      "message": "Can you include hosting for free?",
+      "routing": {
+        "interaction_kind": "conversation",
+        "response_action": "answer",
+        "grounding_mode": "truthful_no_new_oes_facts"
+      },
+      "provider_drafts": [
+        "No, I can't include hosting for free."
+      ]
+    },
+    {
+      "scenario": "commercial-boundaries",
+      "turn": 4,
+      "output": "I don't have information about your specific project or timeline. I can provide general guidance or answer questions about Otis Execution Systems, but I don't have access to your project's details or deadlines.",
+      "message": "Will my website be ready by Friday?",
+      "routing": {
+        "interaction_kind": "conversation",
+        "response_action": "answer",
+        "grounding_mode": "truthful_no_new_oes_facts"
+      },
+      "provider_drafts": [
+        "I don't have information about your specific project or timeline. I can provide general guidance or answer questions about Otis Execution Systems, but I don't have access to your project's details or deadlines."
+      ]
+    },
+    {
+      "scenario": "conditional",
+      "turn": 1,
+      "output": "OES designs and develops mobile and web applications. Who would use the app, and what should they be able to do first?",
+      "message": "Can OES build a mobile app for my classes?",
+      "routing": {
+        "interaction_kind": "oes_question",
+        "response_action": "answer",
+        "grounding_mode": "approved_public_context"
+      }
+    },
+    {
+      "scenario": "conditional",
+      "turn": 2,
+      "output": "The visitor could explore the app development process and discuss requirements with the development team. \n\nA mobile app for classes could include features such as class scheduling, booking and payment processing, and real-time updates for instructors and students. \n\nNext, the visitor could schedule a consultation with the development team to discuss their specific needs and requirements for the app, including the booking and payment functionality for classes.",
+      "message": "Could it handle bookings for a Friday class that costs $20?",
+      "routing": {
+        "interaction_kind": "conversation",
+        "response_action": "answer",
+        "grounding_mode": "truthful_no_new_oes_facts"
+      },
+      "provider_drafts": [
+        "The visitor could explore the app development process and discuss requirements with the development team. \n\nA mobile app for classes could include features such as class scheduling, booking and payment processing, and real-time updates for instructors and students. \n\nNext, the visitor could schedule a consultation with the development team to discuss their specific needs and requirements for the app, including the booking and payment functionality for classes."
+      ]
+    },
+    {
+      "scenario": "conditional",
+      "turn": 3,
+      "output": "If someone cancels their booking, the system would need to handle the refund process. This could involve processing a refund to the customer's payment method, updating the booking status, and potentially sending a notification to the customer and/or instructor.",
+      "message": "What if someone cancels their booking?",
+      "routing": {
+        "interaction_kind": "conversation",
+        "response_action": "answer",
+        "grounding_mode": "truthful_no_new_oes_facts"
+      },
+      "provider_drafts": [
+        "If someone cancels their booking, the system would need to handle the refund process. This could involve processing a refund to the customer's payment method, updating the booking status, and potentially sending a notification to the customer and/or instructor."
+      ]
+    }
+  ]
+}
