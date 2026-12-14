@@ -1,4 +1,4 @@
-"""Run synthetic ChatService qualification against a dedicated local Ollama."""
+"""Run synthetic ChatService qualification with local or authorized hosted inference."""
 import argparse
 from datetime import datetime, timezone
 from hashlib import sha256
@@ -12,9 +12,17 @@ import sys
 import time
 from urllib.request import Request, build_opener, ProxyHandler
 
+if __package__:
+    from . import eyeball_hosted_provider as hosted
+else:
+    import eyeball_hosted_provider as hosted
+
 CASES = Path(__file__).with_name('eyeball_conversation_sequences.json')
 MODEL = 'llama3.2:latest'
 GENERATION = {'num_predict': 600, 'temperature': 0, 'seed': 17}
+HOSTED_BASELINE = 'e282b989458a03e27a1a37aa2a9a88d0adbe3460'
+HOSTED_CANDIDATE = 'c9ad9609377b171c6142207f7c3a34a8ee5a4f7e'
+HOSTED_SUITE = '6dc5ce157739271e132f7622874cdf0bce03cd8ec3a310257feb2a6a36c074f2'
 
 
 def command_output(*args):
@@ -174,7 +182,7 @@ class EvaluationProvider:
         raise ValueError('Incomplete Ollama stream')
 
 
-def evaluate(case, port, fixture, architecture):
+def evaluate(case, provider, architecture):
     from chat.capabilities import CapabilityRegistry, CapabilityResult
     from chat.service import ChatService
 
@@ -190,7 +198,7 @@ def evaluate(case, port, fixture, architecture):
     if architecture == 'proposal':
         from chat import discovery_experiment
         experiment['discovery_experiment'] = discovery_experiment
-    provider = EvaluationProvider(port, fixture)
+    previous_calls = len(provider.calls)
     service = ChatService(provider, capabilities=NoNetworkLookup(),
                           telemetry=lambda event, **fields: events.append(
                               {'event': event, 'outcome': fields.get('outcome'),
@@ -205,9 +213,9 @@ def evaluate(case, port, fixture, architecture):
         stream.append(event)
     return {'case': case, 'output': ''.join(e.data.get('text', '') for e in stream if e.kind == 'delta'),
             'sse': [e.kind for e in stream], 'telemetry': events, 'tool_selection': requests,
-            'provider_calls': provider.calls, 'elapsed_s': time.monotonic() - started,
+            'provider_calls': provider.calls[previous_calls:], 'elapsed_s': time.monotonic() - started,
             'first_visible_s': first_visible,
-            'memory_pressure_blocked': provider.memory_pressure_blocked,
+            'memory_pressure_blocked': getattr(provider, 'memory_pressure_blocked', False),
             'exclude_exchange': any(e.kind == 'done' and e.data.get('history') == 'exclude_exchange'
                                     for e in stream)}
 
@@ -226,13 +234,19 @@ def main():
     parser.add_argument('--source', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--architecture', choices=['default', 'proposal'], default='default')
-    parser.add_argument('--model', default=MODEL)
+    parser.add_argument('--backend', choices=['ollama', 'openai'], default='ollama')
+    parser.add_argument('--model')
     parser.add_argument('--fixture', action='store_true', help='Offline plumbing only')
     parser.add_argument('--confirmed-isolation', action='store_true')
     parser.add_argument('--expected-digest')
     parser.add_argument('--expected-version')
+    parser.add_argument('--project-id')
+    parser.add_argument('--confirmed-credit-coverage', action='store_true')
+    parser.add_argument('--authorized-hosted-run', action='store_true')
     args = parser.parse_args()
 
+    use_hosted = args.backend == 'openai'
+    hosted_session = None
     source = args.source.resolve()
     output_path = args.output.resolve()
     if not (source / 'chat' / 'service.py').is_file():
@@ -240,13 +254,22 @@ def main():
     if not output_path.parent.is_dir() or command_output(
             'git', '-C', str(output_path.parent), 'rev-parse', '--show-toplevel'):
         parser.error('The output directory must exist and be outside any Git checkout.')
-    if not args.fixture and (not args.confirmed_isolation
-                             or not re.fullmatch(r'[a-f0-9]{64}', args.expected_digest or '')
-                             or not args.expected_version):
+    if output_path.exists():
+        parser.error('Use a new output filename.')
+    if use_hosted and args.model not in (None, hosted.MODEL):
+        parser.error(f'The hosted comparison is pinned to {hosted.MODEL}.')
+    if use_hosted and not args.fixture and (
+            not args.confirmed_isolation or not args.confirmed_credit_coverage
+            or not args.authorized_hosted_run
+            or not re.fullmatch(r'proj_[A-Za-z0-9_-]+', args.project_id or '')):
+        parser.error('Hosted inference requires the isolated project ID, verified credit coverage and owner authorization.')
+    if not use_hosted and not args.fixture and (
+            not args.confirmed_isolation or not re.fullmatch(r'[a-f0-9]{64}', args.expected_digest or '')
+            or not args.expected_version):
         parser.error('Live mode requires isolation confirmation, installed digest and Ollama version.')
 
     port = 11435
-    MODEL = args.model
+    MODEL = (args.model or 'llama3.2:latest') if not use_hosted else hosted.MODEL
     sys.path.insert(0, str(source))
     from chat.worker_protocol import CONTEXT_BUDGET
 
@@ -254,10 +277,29 @@ def main():
     if not revision or command_output('git', '-C', str(source), 'status', '--porcelain') != '':
         parser.error('Commit changes before recording comparative results.')
     case_bytes = CASES.read_bytes()
-    metadata = {'revision': revision, 'scenarios_sha256': sha256(case_bytes).hexdigest(),
-                'generation': {'num_ctx': CONTEXT_BUDGET, **GENERATION},
-                'architecture': args.architecture, 'fixture': args.fixture}
-    if not args.fixture:
+    fixture_hash = sha256(case_bytes).hexdigest()
+    metadata = {'revision': revision, 'scenarios_sha256': fixture_hash,
+                'generation': {'num_ctx': CONTEXT_BUDGET,
+                               **(hosted.GENERATION if use_hosted else GENERATION)},
+                'architecture': args.architecture, 'fixture': args.fixture,
+                'backend': args.backend, 'model': MODEL}
+    if use_hosted:
+        metadata['comparison'] = 'hosted-model'
+        metadata['request_budget'] = hosted.MAX_REQUESTS
+        if not args.fixture:
+            allowed_revisions = (HOSTED_CANDIDATE,) if args.architecture == 'proposal' else (
+                HOSTED_BASELINE, HOSTED_CANDIDATE)
+            if revision not in allowed_revisions or fixture_hash != HOSTED_SUITE:
+                parser.error('Hosted inference requires a reviewed source revision and the pinned synthetic suite.')
+            key = os.environ.get('OPENAI_API_KEY')
+            if not key:
+                parser.error('No credential for the approved evaluation project is available.')
+            hosted_session = hosted.HostedEvaluation(key, args.project_id)
+            try:
+                hosted_session.verify_model()
+            except (OSError, ValueError):
+                parser.error('Could not verify the hosted model for the designated project.')
+    elif not args.fixture:
         try:
             require_normal_mac_pressure()
         except ValueError as error:
@@ -271,16 +313,18 @@ def main():
         for sequence in json.loads(case_bytes):
             history = []
             for index, message in enumerate(sequence['turns'], 1):
-                result = evaluate({'message': message, 'history': history},
-                                  port, args.fixture, args.architecture)
+                provider = hosted_session or EvaluationProvider(port, args.fixture)
+                result = evaluate({'message': message, 'history': history}, provider, args.architecture)
                 result.pop('case')
                 result.update(run=metadata, scenario=sequence['id'], turn=index, message=message,
                               end_utc=datetime.now(timezone.utc).isoformat())
-                if not args.fixture:
+                if not args.fixture and not use_hosted:
                     result['resources'] = resource_sample()
                 output.write(json.dumps(result, ensure_ascii=False) + '\n')
                 output.flush()
-                if (not args.fixture and sys.platform == 'darwin'
+                if hosted_session and hosted_session.halted:
+                    raise SystemExit('Hosted transport or budget check stopped the run. No retry.')
+                if (not args.fixture and not use_hosted and sys.platform == 'darwin'
                         and (result['memory_pressure_blocked']
                              or result['resources'].get('mac_memory_pressure_level') != 1)):
                     raise SystemExit('Stopped after recording the turn because Mac memory pressure could not be confirmed normal.')
