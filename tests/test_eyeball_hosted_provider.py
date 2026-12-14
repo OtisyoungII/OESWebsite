@@ -18,6 +18,43 @@ def sse(*records):
 
 
 class HostedEvaluationTests(unittest.TestCase):
+    def test_contextual_revision_is_pinned_to_proposal_and_original_suite(self):
+        revision = '489dcc27e8092cf0ce45c56cf9db258ea67813e5'
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / 'chat').mkdir()
+            (root / 'chat' / 'service.py').touch()
+            argv = ['evaluate', '--source', str(root), '--output', str(root / 'out.jsonl'),
+                    '--backend', 'openai', '--project-id', 'proj_test', '--confirmed-isolation',
+                    '--confirmed-credit-coverage', '--authorized-hosted-run']
+            for architecture, selected, changed_suite, admitted in (
+                ('proposal', runner.HOSTED_CANDIDATE, False, True),
+                ('proposal', revision, False, True),
+                ('proposal', revision, True, False),
+                ('default', revision, False, False),
+                ('proposal', '0' * 40, False, False),
+            ):
+                suite = runner.CASES
+                if changed_suite:
+                    suite = root / 'modified.json'
+                    suite.write_text('[]', encoding='utf-8')
+                with (self.subTest(architecture=architecture, revision=selected, changed_suite=changed_suite),
+                      patch.object(runner, 'CASES', suite),
+                      patch.object(runner.sys, 'path', runner.sys.path.copy()),
+                      patch.object(runner.sys, 'argv', argv + ['--architecture', architecture]),
+                      patch.object(runner, 'command_output', side_effect=[None, selected, '']),
+                      patch.dict(runner.os.environ, {'OPENAI_API_KEY': 'test-only-key'}),
+                      patch.object(hosted, 'HostedEvaluation') as transport,
+                      redirect_stderr(io.StringIO()) as error, self.assertRaises(SystemExit)):
+                    transport.return_value.verify_model.side_effect = ValueError('test sentinel')
+                    runner.main()
+                if admitted:
+                    transport.return_value.verify_model.assert_called_once_with()
+                    self.assertIn('Could not verify the hosted model', error.getvalue())
+                else:
+                    transport.assert_not_called()
+                    self.assertIn('reviewed source revision and the pinned synthetic suite', error.getvalue())
+
     def test_owner_and_credit_confirmation_precede_provider_setup(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

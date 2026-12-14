@@ -22,6 +22,7 @@ MODEL = 'llama3.2:latest'
 GENERATION = {'num_predict': 600, 'temperature': 0, 'seed': 17}
 HOSTED_BASELINE = 'e282b989458a03e27a1a37aa2a9a88d0adbe3460'
 HOSTED_CANDIDATE = 'c9ad9609377b171c6142207f7c3a34a8ee5a4f7e'
+HOSTED_CONTEXTUAL_PROPOSAL = '489dcc27e8092cf0ce45c56cf9db258ea67813e5'
 HOSTED_SUITE = '6dc5ce157739271e132f7622874cdf0bce03cd8ec3a310257feb2a6a36c074f2'
 
 
@@ -287,8 +288,10 @@ def main():
         metadata['comparison'] = 'hosted-model'
         metadata['request_budget'] = hosted.MAX_REQUESTS
         if not args.fixture:
-            allowed_revisions = (HOSTED_CANDIDATE,) if args.architecture == 'proposal' else (
-                HOSTED_BASELINE, HOSTED_CANDIDATE)
+            allowed_revisions = (
+                (HOSTED_CANDIDATE, HOSTED_CONTEXTUAL_PROPOSAL) if args.architecture == 'proposal'
+                else (HOSTED_BASELINE, HOSTED_CANDIDATE)
+            )
             if revision not in allowed_revisions or fixture_hash != HOSTED_SUITE:
                 parser.error('Hosted inference requires a reviewed source revision and the pinned synthetic suite.')
             key = os.environ.get('OPENAI_API_KEY')
