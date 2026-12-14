@@ -158,7 +158,9 @@ class ChatService:
         serious = state.serious
         external_identity = state.interaction_kind == 'external_entity_identity'
         instruction = SYSTEM_IDENTITY
-        if not external_identity:
+        # The catalogue is authoritative for discovery but primes the model
+        # to speak for the provider during visitor workflow design.
+        if not external_identity and not scope:
             instruction += "\n\n" + PUBLIC_CONTEXT
         observed = ObservationState.from_context(context)
         interpretation = infer(observed)
