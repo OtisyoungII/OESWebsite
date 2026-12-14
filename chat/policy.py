@@ -198,6 +198,20 @@ PUBLIC_FACTS = {
     'contact': 'Contact OES at info@otisexecutionsystems.com for confirmed information.',
 }
 
+# Service descriptions mirror the published Business Solutions page. Discovery
+# questions are server-owned and do not assert facts about the visitor's business.
+BUSINESS_SERVICE_FACTS = {
+    'web': 'OES builds interactive websites. Would you like visitors to book, request a quote, or learn what you offer?',
+    'intelligent_apps': 'OES develops intelligent applications that combine data, interfaces and conversational guidance. What question or repeated task would you want an assistant to handle first?',
+    'engineering': 'OES designs and develops mobile and web applications, APIs and integrations. Which part of your current workflow takes the most manual work?',
+    'showcases': 'OES builds interactive product experiences and immersive showcases. What would you like customers to see or try before they buy?',
+}
+BUSINESS_SERVICE_OVERVIEW = (
+    'OES develops intelligent applications, interactive websites, product experiences, and '
+    'mobile and web software. What kind of business do you run, and what would you most like to improve?'
+)
+
+
 def public_facts_for(message):
     if re.search(rf'\b{RUSH_NAME}\b', message, re.I):
         return {'rush_and_risk': PRODUCT_OVERVIEWS['rush_and_risk'],
@@ -245,25 +259,27 @@ def serious_selection_instruction():
             + json.dumps(SERIOUS_FACTS))
 
 
-def public_fact_selection_instruction(facts=PUBLIC_FACTS):
+def public_fact_selection_instruction(facts=PUBLIC_FACTS, max_facts=4):
     import json
-    return ("Select up to four relevant approved fact IDs. Return exactly this JSON schema: "
+    return (f"Select up to {max_facts} relevant approved fact IDs. Return exactly this JSON schema: "
             '{"fact_ids":["one_id"]}. Use string IDs, never numbers. Return no other keys '
             "or prose. Do not copy the registry object or its values into your answer. "
             "Approved reference registry (keys are fact IDs): " + json.dumps(facts))
 
 
-def render_public_fact_selection(candidate, facts=PUBLIC_FACTS):
+def render_public_fact_selection(candidate, facts=PUBLIC_FACTS, fallback=None, max_facts=4):
     import json
     try:
         selection = json.loads(candidate)
         ids = selection['fact_ids']
-        if (set(selection) != {'fact_ids'} or not isinstance(ids, list) or len(ids) > 4
+        if (set(selection) != {'fact_ids'} or not isinstance(ids, list) or len(ids) > max_facts
                 or any(not isinstance(key, str) or key not in facts for key in ids)):
             raise ValueError('Invalid fact selection')
     except (ValueError, TypeError, KeyError):
         ids = []
     if not ids:
+        if fallback is not None:
+            return fallback
         return 'That information is not in the approved public OES facts. ' + PUBLIC_FACTS['contact']
     return '\n\n'.join(facts[key] for key in dict.fromkeys(ids))
 

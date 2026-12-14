@@ -17,6 +17,7 @@ class SituationState:
     identity_explanation_allowed: bool
     response_action: str
     certainty: str  # Confidence in classification, NOT factual confidence.
+    business_services: bool = False
 
     def debug_fields(self):
         fields = asdict(self)
@@ -86,6 +87,39 @@ EXPLICIT_OES_ENTITY = re.compile(r'\b(?:oes|otis execution systems|chaseingreen|
 def needs_server_company_guidance(message, state):
     """Keep explicit company design and business advice off free-form prose routes."""
     return not state.requires_oes_facts and bool(EXPLICIT_OES_ENTITY.search(message))
+SERVICE_REQUEST = re.compile(
+    r"^\s*(?:(?:but|and|so)\s+)?(?:"
+    r"(?:what|how)\b[^.!?;]{0,45}\b(?:oes|otis execution systems)\b"
+    r"[^.!?;]{0,30}\b(?:help|do for|offer|provide|build for|support)\b|"
+    r"(?:can|could|does)\s+(?:oes|otis execution systems)\s+"
+    r"(?:help|provide|offer)\b)", re.I)
+SERVICE_FOLLOWUP = re.compile(
+    r"^\s*(?:(?:and |but )?(?:for|what about|how about)\s+(?:my|our)\b|"
+    r"(?:i|we)\s+(?:run|own|operate|need|want|struggle)\b|"
+    r"(?:my|our)\s+[^.!?;]{1,45}\b(?:needs?|struggles?|uses?|wants?)\b)", re.I)
+VISITOR_OPERATIONS = re.compile(
+    r"\b(?:my|our)\s+(?:customers?|users?)\b|\b(?:for|help|reach|serve)\s+(?:customers?|users?)\b", re.I)
+SERVICE_RESTRICTED = re.compile(
+    r"\b(?:private|internal|undisclosed|unannounced|bank|balances?|subscribers?|"
+    r"sales figures|how many|how much|tell me your|show me your)\b", re.I)
+CHARACTER_HYPOTHETICAL = re.compile(
+    r"^\s*(?:if\s+you\s+(?:were|weren't|had|could|did|didn't|ceased)\b"
+    r"[^.!?;]{1,150},\s*(?:(?:what|how|where|why|who)\s+)?would\b|"
+    r"(?:(?:imagine|suppose)\s+you\b[^.!?;]{1,150}[.!?]\s*)"
+    r"(?:what|how|where|why|who)\s+would\b)", re.I)
+
+
+def is_character_hypothetical(message):
+    premise = CHARACTER_HYPOTHETICAL.match(message)
+    if not premise:
+        return False
+    # Separate questions and explicit lookup commands must keep their usual routes.
+    tail = message[premise.end():].strip()
+    return not re.search(
+        r"[.!?;]+\s*\w|\b(?:and|but|also)\s+(?:what|who|where|when|check|look up)\b"
+        r"|\b(?:look up|verify|check the latest)\b", tail, re.I)
+
+
 HYPOTHETICAL_OES = re.compile(
     r'\b(?:could|would|can|should|might)\s+(?:oes|otis execution systems)\s+'
     r'(?:build|make|develop|design|create)\b|\b(?:brainstorm|design|imagine|propose)\b.{0,80}\b(?:for\s+)?(?:oes|otis execution systems)\b',
@@ -113,6 +147,9 @@ CURRENT_PUBLIC_INFORMATION = re.compile(
     r'(?:when|where)\s+(?:is|are|can|does|do|will)\b|'
     r'where (?:can|do) i (?:watch|stream|find)|official\s+(?:site|website|discord)|'
     r'(?:is|are)\s+(?:it|they|[\w.-]+)\s+open\b|open (?:now|today)|near me)\b', re.I)
+CURRENT_PRICE_REQUEST = re.compile(
+    r"^\s*(?:what(?:'s| is)\s+)?(?:the\s+)?(?:current|latest|live|today's)\s+"
+    r"(?:market\s+)?price\s+(?:of|for)\s+", re.I)
 LOCATION_REQUIRED = re.compile(r'\b(?:near me|nearby|closest to me|around me)\b', re.I)
 LOOKUP_FOLLOWUP = re.compile(
     r"^\s*(?:(?:let['’]?s do it|yes(?: please)?|check (?:that|it)|show me|go ahead|any others?)|"
@@ -179,8 +216,27 @@ class SituationAnalyzer:
                                 or BUSINESS_SENSITIVE.search(previous_user)) and not (
                                     business_conversation_kind(previous_user, {}))
         inherited_serious = refers_to_previous and previous_serious
-        current_serious = bool(is_serious(message, [], context)
-                               or BUSINESS_SENSITIVE.search(message))
+        service_request = bool(SERVICE_REQUEST.search(message))
+        if not service_request and SERVICE_FOLLOWUP.search(message):
+            for prior in reversed(user_messages[-3:]):
+                if SERVICE_REQUEST.search(prior):
+                    service_request = True
+                    break
+                if not SERVICE_FOLLOWUP.search(prior):
+                    break
+        service_message = re.sub(r'^\s*(?:but|and|so)\s+', '', message, flags=re.I)
+        service_request = (service_request and not (SERVICE_RESTRICTED.search(message)
+                           or THREAT_LANGUAGE.search(message) or EMBEDDED_FACT_REQUEST.search(service_message)
+                           or EXTERNAL_ENTITY_IDENTITY.search(message)))
+        checked_message = VISITOR_OPERATIONS.sub('', message) if service_request else message
+        public_price = (not OES_FACTS.search(message) and not SERVICE_RESTRICTED.search(message)
+                        and not EMBEDDED_FACT_REQUEST.search(message)
+                        and CURRENT_PRICE_REQUEST.match(message))
+        pricing_check = message[public_price.end():] if public_price else message
+        current_serious = bool(is_serious(checked_message, [], context)
+                               or BUSINESS_SENSITIVE.search(pricing_check)
+                               or (SERVICE_REQUEST.search(message)
+                                   and SERVICE_RESTRICTED.search(message)))
         discussion = business_conversation_kind(message, context)
         serious = (current_serious or inherited_serious) and not discussion
         threat_language = bool(THREAT_LANGUAGE.search(message))
@@ -193,6 +249,15 @@ class SituationAnalyzer:
         if serious:
             state = SituationState('serious', True, 'professional', False, True,
                                    'approved_fact_selection', 'concise', False, 'grounded_answer', 'high')
+        elif service_request:
+            state = SituationState('oes_question', False, 'informative', False, True,
+                                   'approved_public_context', 'concise', False, 'answer', 'high',
+                                   business_services=True)
+        elif (is_character_hypothetical(message) and not OES_FACTS.search(message)
+              and not EXTERNAL_ENTITY_IDENTITY.search(message) and not threat_language):
+            state = SituationState('conversation', False, 'playful', True, False,
+                                   'hypothetical_no_current_state_claims', 'concise', False,
+                                   'reason_hypothetically', 'high')
         elif discussion:
             state = SituationState(discussion, False, 'thoughtful', False, False,
                                    'truthful_no_new_oes_facts', 'concise', False, 'answer', 'high')
@@ -255,7 +320,8 @@ class SituationAnalyzer:
 
 def is_lookup_followup(message, state):
     """Recognize a bounded referential turn; a server token supplies authority."""
-    if state.serious or state.requires_oes_facts or state.response_action == 'request_location':
+    if (state.serious or state.requires_oes_facts or state.response_action == 'request_location'
+            or is_character_hypothetical(message)):
         return False
     return len(message) <= 160 and bool(LOOKUP_FOLLOWUP.fullmatch(message.strip()))
 
@@ -301,6 +367,10 @@ def response_contract(state, continuity):
                      'answer trust questions by encouraging verification without claiming authority.')
     elif state.response_action == 'clarify':
         contract += '\nAsk one brief clarifying question; do not guess the missing referent.'
+    elif (state.response_action == 'reason_hypothetically'
+          and state.interaction_kind == 'conversation'):
+        contract += ('\nAnswer within the imagined scenario. Be natural and creative without '
+                     'treating the premise as real. Do not add a lookup or verification disclaimer.')
     elif state.response_action == 'reason_hypothetically':
         contract += ('\nReason about the proposed system as a hypothetical. You may brainstorm, '
                      'organize ideas, and discuss how it could be built. Clearly distinguish the '
