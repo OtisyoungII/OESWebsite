@@ -403,7 +403,12 @@ export function initializeEyeballChat() {
                 activeRequest = null;
                 removeActivity();
                 setBusy(false);
-                setStatus(complete ? 'ready' : 'interrupted');
+                if (complete) {
+                    delete status.dataset.i18n;
+                    status.textContent = '';
+                } else {
+                    setStatus('interrupted');
+                }
             }
             try { await reader?.cancel(); } catch { /* Request may already be aborted. */ }
         }
