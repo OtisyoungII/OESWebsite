@@ -374,7 +374,34 @@ class RelayTests(unittest.TestCase):
         self.assertNotIn('OLLAMA', public.get_data(as_text=True))
         private = self.post('heartbeat', {**owner, 'job':None, 'ollama':'ready'}).json['health']
         self.assertEqual(set(private), {'WEB_SERVICE_HEALTH','EYEBALL_CORE_HEALTH',
-                         'AI_FEATURE_HEALTH','LOCAL_WORKER_HEALTH','OLLAMA_HEALTH'})
+                         'AI_FEATURE_HEALTH','LOCAL_WORKER_HEALTH','OLLAMA_HEALTH','inference_readiness'})
+        self.assertEqual(public.json['inference_readiness'], 'checking')
+        self.assertIn('no-store', public.headers['Cache-Control'])
+
+    def test_public_readiness_tracks_signed_worker_state(self):
+        def readiness():
+            return self.client.get('/api/chat/health').json['inference_readiness']
+
+        self.assertEqual(readiness(), 'offline')
+        owner = self.connect()
+        heartbeat = {**owner, 'job': None, 'ollama': 'ready'}
+        self.post('heartbeat', {**heartbeat, 'model': 'cold'})
+        self.assertEqual(readiness(), 'cold')
+        self.post('heartbeat', {**heartbeat, 'model': 'resident'})
+        self.assertEqual(readiness(), 'ready')
+        provider, _, thread = self.start()
+        try:
+            self.assertEqual(readiness(), 'busy')
+            job = self.claim(owner)
+            self.post('heartbeat', {**heartbeat, 'job': job, 'model': 'loading'})
+            self.assertEqual(readiness(), 'loading')
+            self.post('heartbeat', {**heartbeat, 'job': job, 'model': 'resident'})
+            self.assertEqual(readiness(), 'busy')
+        finally:
+            provider.cancel()
+            thread.join(2)
+        self.post('heartbeat', {**heartbeat, 'ollama': 'unavailable'})
+        self.assertEqual(readiness(), 'unavailable')
 
     def test_old_worker_must_acknowledge_idle_after_cancel(self):
         owner = self.connect()
@@ -779,7 +806,7 @@ class WorkerTests(unittest.TestCase):
         with patch.object(worker, 'model_ready', return_value=True), \
              patch('worker.client.open_response', return_value=response), \
              patch.object(worker, 'rpc', return_value={'accepted':True,'active':True}):
-            worker.infer({'job':'cold','messages':MESSAGES,'seconds':2},{})
+            worker.infer({'job':'cold','messages':MESSAGES,'seconds':7},{})
         self.assertTrue(response.closed)
 
     def test_warm_and_cold_open_use_distinct_bounded_timeouts(self):
@@ -800,6 +827,30 @@ class WorkerTests(unittest.TestCase):
                      patch.object(worker, 'rpc', return_value={'accepted':True,'active':True}):
                     worker.infer({'job':'timing','messages':MESSAGES,'seconds':90},{})
                 self.assertAlmostEqual(timeouts[-1], expected, delta=.1)
+
+    def test_keep_alive_only_applies_to_a_real_bounded_job(self):
+        config = self.config()
+        config['OES_WORKER_KEEP_ALIVE_MINUTES'] = '10'
+        worker = OutboundWorker(config, telemetry_store=False)
+        data = canonical({'model':'llama3.2',
+                          'message':{'role':'assistant','content':'Ready'},
+                          'done':True}) + b'\n'
+        with patch.object(worker, 'model_ready', return_value=True), \
+             patch('worker.client.open_response', return_value=io.BytesIO(data)) as opened, \
+             patch.object(worker, 'rpc', return_value={'accepted':True,'active':True}):
+            worker.infer({'job':'timing','messages':MESSAGES,'seconds':20},{})
+        opened.assert_called_once()
+        self.assertEqual(json.loads(opened.call_args.args[1].data)['keep_alive'], '10m')
+        self.assertAlmostEqual(opened.call_args.args[2], 15, delta=.1)
+        with patch.object(worker, 'model_ready', return_value=True), \
+             patch('worker.client.open_response') as opened, \
+             patch.object(worker, 'rpc', return_value={'accepted':True,'active':True}):
+            with self.assertRaisesRegex(WorkerFailure, 'job_deadline'):
+                worker.infer({'job':'timing','messages':MESSAGES,'seconds':5},{})
+        opened.assert_not_called()
+        for value in ('-1', '16', '0', '1h'):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                OutboundWorker({**config, 'OES_WORKER_KEEP_ALIVE_MINUTES': value}, telemetry_store=False)
 
     def test_cold_open_restores_normal_read_timeout(self):
         class Socket:
@@ -829,7 +880,7 @@ class WorkerTests(unittest.TestCase):
                           sent.append(body.copy()) or {'accepted':True,'active':True}):
             started = time.monotonic()
             with self.assertRaises(WorkerFailure) as raised:
-                worker.infer({'job':'timeout','messages':MESSAGES,'seconds':2},{})
+                worker.infer({'job':'timeout','messages':MESSAGES,'seconds':7},{})
         self.assertLess(time.monotonic() - started, 1)
         self.assertEqual(raised.exception.category, 'ollama_cold_start_timeout')
         self.assertEqual(sent[-1]['failure'], 'ollama_cold_start_timeout')
@@ -857,7 +908,7 @@ class WorkerTests(unittest.TestCase):
                      patch.object(worker, 'rpc', side_effect=lambda action, body:
                                   sent.append(body.copy()) or {'accepted':True,'active':True}):
                     with self.assertRaises(WorkerFailure) as raised:
-                        worker.infer({'job':'failed','messages':MESSAGES,'seconds':2},{})
+                        worker.infer({'job':'failed','messages':MESSAGES,'seconds':7},{})
                 self.assertEqual(raised.exception.category, expected)
                 self.assertEqual(sent[-1]['failure'], expected)
 

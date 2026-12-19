@@ -5,7 +5,7 @@ export const EYEBALL_LOCALES = Object.freeze({
     en: Object.freeze({
         name: 'English', tag: 'en', dir: 'ltr', strings: Object.freeze({
             languageLabel: 'Eyeball language', title: 'OES EYEBALL', subtitle: 'INTELLIGENCE INTERFACE',
-            close: 'Close', closeLabel: 'Close Eyeball Chat', coreOnline: 'CORE ONLINE', publicAccess: 'PUBLIC ACCESS',
+            close: 'Close', closeLabel: 'Close Eyeball Chat', inferenceChecking: 'CHECKING STATUS', inferenceReady: 'READY', inferenceCold: 'MODEL ON STANDBY', inferenceLoading: 'STARTING MODEL', inferenceBusy: 'BUSY', inferenceOffline: 'WORKER OFFLINE', inferenceUnavailable: 'CHAT UNAVAILABLE', publicAccess: 'PUBLIC ACCESS',
             notice: 'Public AI assistant. Confirm important details with OES. Do not share private information.',
             disclosure: 'Eyeball uses multilingual model capabilities; interface text is localized separately. Automated language output can contain errors.',
             conversationLabel: 'Eyeball conversation', greeting: 'What are you trying to accomplish?',
@@ -23,7 +23,7 @@ export const EYEBALL_LOCALES = Object.freeze({
     es: Object.freeze({
         name: 'Español', tag: 'es', dir: 'ltr', strings: Object.freeze({
             languageLabel: 'Idioma de Eyeball', title: 'OES EYEBALL', subtitle: 'INTERFAZ DE INTELIGENCIA',
-            close: 'Cerrar', closeLabel: 'Cerrar el chat de Eyeball', coreOnline: 'CORE EN LÍNEA', publicAccess: 'ACCESO PÚBLICO',
+            close: 'Cerrar', closeLabel: 'Cerrar el chat de Eyeball', inferenceChecking: 'CONSULTANDO ESTADO', inferenceReady: 'LISTO', inferenceCold: 'MODELO EN ESPERA', inferenceLoading: 'INICIANDO MODELO', inferenceBusy: 'OCUPADO', inferenceOffline: 'SERVICIO DESCONECTADO', inferenceUnavailable: 'CHAT NO DISPONIBLE', publicAccess: 'ACCESO PÚBLICO',
             notice: 'Asistente público de IA. Confirma los detalles importantes con OES. No compartas información privada.',
             disclosure: 'Eyeball usa capacidades de modelo multilingüe; el texto de la interfaz se localiza por separado. El lenguaje automatizado puede contener errores.',
             conversationLabel: 'Conversación con Eyeball', greeting: '¿Qué intentas lograr?', messageLabel: 'Tu mensaje',
@@ -40,7 +40,7 @@ export const EYEBALL_LOCALES = Object.freeze({
     fr: Object.freeze({
         name: 'Français', tag: 'fr', dir: 'ltr', strings: Object.freeze({
             languageLabel: 'Langue d’Eyeball', title: 'OES EYEBALL', subtitle: 'INTERFACE D’INTELLIGENCE',
-            close: 'Fermer', closeLabel: 'Fermer le chat Eyeball', coreOnline: 'CORE EN LIGNE', publicAccess: 'ACCÈS PUBLIC',
+            close: 'Fermer', closeLabel: 'Fermer le chat Eyeball', inferenceChecking: 'VÉRIFICATION', inferenceReady: 'PRÊT', inferenceCold: 'MODÈLE EN VEILLE', inferenceLoading: 'DÉMARRAGE DU MODÈLE', inferenceBusy: 'OCCUPÉ', inferenceOffline: 'SERVICE HORS LIGNE', inferenceUnavailable: 'CHAT INDISPONIBLE', publicAccess: 'ACCÈS PUBLIC',
             notice: 'Assistant IA public. Confirmez les détails importants auprès d’OES. Ne partagez aucune information privée.',
             disclosure: 'Eyeball utilise les capacités multilingues du modèle ; le texte de l’interface est localisé séparément. Les réponses automatisées peuvent contenir des erreurs.',
             conversationLabel: 'Conversation avec Eyeball', greeting: 'Qu’essayez-vous d’accomplir ?', messageLabel: 'Votre message',
@@ -57,7 +57,7 @@ export const EYEBALL_LOCALES = Object.freeze({
     ar: Object.freeze({
         name: 'العربية', tag: 'ar', dir: 'rtl', strings: Object.freeze({
             languageLabel: 'لغة Eyeball', title: 'OES EYEBALL', subtitle: 'واجهة الذكاء',
-            close: 'إغلاق', closeLabel: 'إغلاق محادثة Eyeball', coreOnline: 'CORE متصل', publicAccess: 'وصول عام',
+            close: 'إغلاق', closeLabel: 'إغلاق محادثة Eyeball', inferenceChecking: 'جارٍ التحقق', inferenceReady: 'جاهز', inferenceCold: 'النموذج في وضع الانتظار', inferenceLoading: 'جارٍ تشغيل النموذج', inferenceBusy: 'مشغول', inferenceOffline: 'الخدمة غير متصلة', inferenceUnavailable: 'المحادثة غير متاحة', publicAccess: 'وصول عام',
             notice: 'مساعد ذكاء اصطناعي عام. أكّد التفاصيل المهمة مع OES. لا تشارك معلومات خاصة.',
             disclosure: 'يستخدم Eyeball قدرات النموذج متعددة اللغات، بينما تُوطّن نصوص الواجهة بشكل منفصل. قد تحتوي المخرجات الآلية على أخطاء.',
             conversationLabel: 'محادثة Eyeball', greeting: 'ما الذي تحاول إنجازه؟', messageLabel: 'رسالتك',
@@ -74,7 +74,7 @@ export const EYEBALL_LOCALES = Object.freeze({
     'zh-CN': Object.freeze({
         name: '简体中文', tag: 'zh-CN', dir: 'ltr', strings: Object.freeze({
             languageLabel: 'Eyeball 语言', title: 'OES EYEBALL', subtitle: '智能界面',
-            close: '关闭', closeLabel: '关闭 Eyeball 对话', coreOnline: 'CORE 在线', publicAccess: '公开访问',
+            close: '关闭', closeLabel: '关闭 Eyeball 对话', inferenceChecking: '正在检查状态', inferenceReady: '就绪', inferenceCold: '模型待机', inferenceLoading: '正在启动模型', inferenceBusy: '忙碌', inferenceOffline: '服务离线', inferenceUnavailable: '聊天不可用', publicAccess: '公开访问',
             notice: '公共 AI 助手。重要信息请向 OES 确认。请勿分享隐私信息。',
             disclosure: 'Eyeball 使用模型的多语言能力；界面文字单独进行本地化。自动生成的语言可能包含错误。',
             conversationLabel: 'Eyeball 对话', greeting: '你想完成什么？', messageLabel: '你的消息',

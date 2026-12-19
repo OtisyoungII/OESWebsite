@@ -152,6 +152,18 @@ class WorkerRelay:
                                         else 'unavailable'))
         return state
 
+    def inference_readiness(self):
+        with self.cv:
+            self._expire()
+            if not self.session:
+                return 'offline'
+            if self.session['ollama'] != 'ready':
+                return 'unavailable'
+            model = self.session.get('model')
+            if self.job or self.session['job'] is not None:
+                return 'loading' if model == 'loading' else 'busy'
+            return {'resident': 'ready', 'cold': 'cold'}.get(model, 'checking')
+
     def _owner(self, body):
         self._expire()
         if (body['epoch'] != self.epoch or not self.session
@@ -171,8 +183,10 @@ class WorkerRelay:
                 raise RelayError('Invalid poll fields')
         elif action == 'heartbeat':
             expected = common | {'job', 'ollama'}
-            if set(body) not in (expected, expected | {'telemetry_ack'}):
+            if not expected <= body.keys() <= expected | {'telemetry_ack', 'model'}:
                 raise RelayError('Invalid heartbeat fields')
+            if 'model' in body and body['model'] not in ('resident', 'cold', 'loading', 'unknown'):
+                raise RelayError('Invalid model state')
         elif action == 'result':
             result_fields = common | {'job', 'seq', 'text', 'done', 'error'}
             if set(body) not in (result_fields, result_fields | {'failure'}):
@@ -202,6 +216,7 @@ class WorkerRelay:
                 if body['job'] is not None:
                     token(body['job'])
                 self.session['ollama'] = body['ollama']
+                self.session['model'] = body.get('model')
                 reported_active = bool(self.job and not self.job['error'] and not self.job['done']
                                        and self.job['claimed'] and self.job['id'] == body['job'])
                 if reported_active:
@@ -222,7 +237,9 @@ class WorkerRelay:
                     reported_active = False
                     self.cv.notify_all()
                 active = reported_active
-                return self._telemetry_response({'active': active, 'health': self.health_model()})
+                health = self.health_model()
+                health['inference_readiness'] = self.inference_readiness()
+                return self._telemetry_response({'active': active, 'health': health})
             if action == 'result':
                 j = self.job
                 if (not j or j['error'] or not j['claimed'] or body['job'] != j['id']

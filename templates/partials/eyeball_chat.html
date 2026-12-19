@@ -19,13 +19,13 @@
                 <button type="button" class="eyeball-chat__close" data-chat-close aria-label="Close Eyeball Chat" data-i18n-aria-label="closeLabel"><span data-i18n="close">Close</span> <span aria-hidden="true">×</span></button>
             </div>
         </header>
-        <div class="eyeball-chat__access"><span data-i18n="coreOnline">CORE ONLINE</span><span data-i18n="publicAccess">PUBLIC ACCESS</span></div>
+        <div class="eyeball-chat__access"><span data-chat-readiness data-i18n="inferenceChecking" role="status">CHECKING STATUS</span><span data-i18n="publicAccess">PUBLIC ACCESS</span></div>
         <p id="eyeball-chat-notice" class="eyeball-chat__notice" data-i18n="notice">Public AI assistant. Confirm important details with OES. Do not share private information.</p>
         <p id="eyeball-chat-language-note" class="eyeball-chat__language-note" data-i18n="disclosure">Eyeball uses multilingual model capabilities; interface text is localized separately. Automated language output can contain errors.</p>
         <div class="eyeball-chat__transcript" role="log" aria-label="Eyeball conversation" data-i18n-aria-label="conversationLabel" aria-live="polite" aria-relevant="additions text" data-chat-transcript>
             <div class="eyeball-chat__message"><p class="eyeball-chat__speaker" data-i18n="eyeball">EYEBALL</p><p data-i18n="greeting">What are you trying to accomplish?</p></div>
         </div>
-        <form class="eyeball-chat__composer" data-chat-form data-chat-url="{{ url_for('chat.chat') }}" data-initiation-url="{{ url_for('chat.initiation') }}" data-invitation-url="{{ url_for('chat.invitation') }}">
+        <form class="eyeball-chat__composer" data-chat-form data-chat-url="{{ url_for('chat.chat') }}" data-health-url="{{ url_for('chat.health') }}" data-initiation-url="{{ url_for('chat.initiation') }}" data-invitation-url="{{ url_for('chat.invitation') }}">
             <label for="eyeball-chat-input" data-i18n="messageLabel">Your message</label>
             <textarea id="eyeball-chat-input" name="message" rows="3" maxlength="4000" placeholder="Describe your objective…" data-i18n-placeholder="placeholder" aria-describedby="eyeball-chat-help" required></textarea>
             <p id="eyeball-chat-help" data-i18n="inputHelp">Enter to send · Shift+Enter for a new line · 4,000 characters maximum</p>

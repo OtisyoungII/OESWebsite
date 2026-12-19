@@ -16,6 +16,7 @@ export function initializeEyeballChat() {
     const form = dialog.querySelector('[data-chat-form]');
     const transcript = dialog.querySelector('[data-chat-transcript]');
     const status = dialog.querySelector('[data-chat-status]');
+    const readiness = dialog.querySelector('[data-chat-readiness]');
     const send = dialog.querySelector('[data-chat-send]');
     const stop = dialog.querySelector('[data-chat-stop]');
     const localeControl = dialog.querySelector('[data-chat-locale]');
@@ -29,6 +30,7 @@ export function initializeEyeballChat() {
     let activityMessage = null;
     let activityTimer = null;
     let retryWithoutEcho = false;
+    let readinessMonitor = null;
     let preferenceStorage;
     try { preferenceStorage = window.localStorage; } catch { preferenceStorage = null; }
     let locale = initialEyeballLocale(preferenceStorage, navigator.languages || [navigator.language]);
@@ -57,6 +59,36 @@ export function initializeEyeballChat() {
     }
 
     function translated(key) { return localeDefinition(locale).strings[key]; }
+    function setReadiness(key) {
+        if (readiness.dataset.i18n === key) return;
+        readiness.dataset.i18n = key;
+        readiness.textContent = translated(key);
+    }
+
+    async function monitorReadiness(monitor) {
+        const labels = new Map([
+            ['ready', 'inferenceReady'], ['cold', 'inferenceCold'], ['loading', 'inferenceLoading'],
+            ['busy', 'inferenceBusy'], ['checking', 'inferenceChecking'],
+            ['offline', 'inferenceOffline'], ['unavailable', 'inferenceUnavailable']
+        ]);
+        while (!monitor.signal.aborted && dialog.open) {
+            if (!document.hidden) {
+                let key = 'inferenceUnavailable';
+                try {
+                    const signal = AbortSignal.any([monitor.signal, AbortSignal.timeout(4000)]);
+                    const response = await fetch(form.dataset.healthUrl, { cache: 'no-store', signal });
+                    const body = await response.json();
+                    key = labels.get(body.inference_readiness)
+                        || (body.chat === 'ready' ? 'inferenceChecking' : key);
+                } catch {
+                    // A failed health check cannot establish readiness.
+                }
+                if (!monitor.signal.aborted) setReadiness(key);
+            }
+            if (monitor.signal.aborted) break;
+            await new Promise(resolve => setTimeout(resolve, 5000));
+        }
+    }
     function setStatus(key) {
         status.dataset.i18n = key;
         status.textContent = translated(key);
@@ -133,6 +165,10 @@ export function initializeEyeballChat() {
                 platform: window.innerWidth <= 760 ? 'mobile' : window.innerWidth <= 1020 ? 'tablet' : 'desktop' }
         }));
         dialog.showModal();
+        readinessMonitor?.abort();
+        readinessMonitor = new AbortController();
+        setReadiness('inferenceChecking');
+        void monitorReadiness(readinessMonitor);
         core.setAttribute('aria-expanded', 'true');
         input.focus();
     });
@@ -216,6 +252,8 @@ export function initializeEyeballChat() {
         dialog.close();
     });
     dialog.addEventListener('close', () => {
+        if (dialog.open) return;
+        readinessMonitor?.abort();
         observations.closed();
         document.dispatchEvent(new CustomEvent('oes:product-event', {
             detail: { event: 'eyeball_closed' }

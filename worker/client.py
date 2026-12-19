@@ -21,7 +21,8 @@ LOG = logging.getLogger('oes.worker')
 RPC_SECONDS = 27
 OLLAMA_PROBE_SECONDS = 3
 OLLAMA_READ_SECONDS = 10
-OLLAMA_COLD_START_SECONDS = 45
+OLLAMA_COLD_START_SECONDS = 85
+JOB_RESULT_RESERVE_SECONDS = 5
 
 
 class WorkerFailure(ValueError):
@@ -49,6 +50,10 @@ class OutboundWorker:
             raise ValueError('Ollama must stay on fixed loopback')
         if config.get('OLLAMA_MODEL', 'llama3.2') not in ('llama3.2', 'llama3.2:latest'):
             raise ValueError('Fixed model required')
+        keep_alive = config.get('OES_WORKER_KEEP_ALIVE_MINUTES')
+        if keep_alive is not None and not re.fullmatch(r'(?:[5-9]|1[0-5])', keep_alive):
+            raise ValueError('Worker keep-alive must be 5 to 15 minutes')
+        self.keep_alive = f'{keep_alive}m' if keep_alive is not None else None
         digest = config.get('OES_WORKER_MODEL_DIGEST', '')
         if not isinstance(digest, str) or not re.fullmatch('[0-9a-f]{64}', digest):
             raise ValueError('Expected model digest required')
@@ -63,6 +68,8 @@ class OutboundWorker:
         self.job = None
         self.ready = False
         self.model_was_loaded = False
+        self.loading_job = False
+        self.readiness_negotiated = False
         self.lock = threading.Lock()
         self.stop = threading.Event()
         self.cancelled = threading.Event()
@@ -125,6 +132,7 @@ class OutboundWorker:
             established = self.ownership_established
             self.owner = None
             self.telemetry_negotiated = False
+            self.readiness_negotiated = False
             self.ownership_established = False
             return established
 
@@ -251,12 +259,14 @@ class OutboundWorker:
                 data = b''
                 while True:
                     if time.monotonic() - started > 3:
+                        self.model_was_loaded = None
                         return False
                     chunk = response.read1(4096)
                     if not chunk:
                         break
                     data += chunk
                     if len(data) > 65536:
+                        self.model_was_loaded = None
                         return False
                 models = json.loads(data)['models']
                 verified = any(m.get('name') == 'llama3.2:latest'
@@ -276,18 +286,18 @@ class OutboundWorker:
                 data = b''
                 while True:
                     if time.monotonic() - started > OLLAMA_PROBE_SECONDS:
-                        return False
+                        return None
                     chunk = response.read1(4096)
                     if not chunk:
                         break
                     data += chunk
                     if len(data) > 65536:
-                        return False
+                        return None
                 models = json.loads(data)['models']
                 return any(m.get('name') == 'llama3.2:latest'
                            and m.get('digest') == self.digest for m in models)
         except Exception:
-            return False
+            return None
 
     @staticmethod
     def _set_response_timeout(response, seconds):
@@ -307,13 +317,19 @@ class OutboundWorker:
         while not self.stop.wait(3):
             with self.lock:
                 owner, job, ready = self.owner, self.job, self.ready
+                model = ('loading' if self.loading_job else 'resident' if self.model_was_loaded
+                         else 'cold' if self.model_was_loaded is False else 'unknown')
+                extra = {'model': model} if self.readiness_negotiated else {}
             if owner is None:
                 continue
             try:
                 response = self.rpc('heartbeat', self._session_body(owner, job=job,
-                    ollama='ready' if ready else 'unavailable'))
+                    ollama='ready' if ready else 'unavailable', **extra))
                 response = self._telemetry_response(response)
                 fields(response, ('active', 'health'))
+                with self.lock:
+                    if self.owner is owner:
+                        self.readiness_negotiated = ('inference_readiness' in response['health'])
                 if type(response['active']) is not bool:
                     raise ValueError('Invalid heartbeat')
                 if job and not response['active']:
@@ -346,9 +362,9 @@ class OutboundWorker:
         # Refuse oversized prompts; never silently trim authoritative instructions.
         if context_cost(job['messages']) > CONTEXT_BUDGET:
             raise WorkerFailure('context_budget', 'Context budget exceeded')
+        deadline = time.monotonic() + job['seconds']
         if not self.model_ready():
             raise WorkerFailure('model_readiness_digest')
-        deadline = time.monotonic() + job['seconds']
         inference_state = 'warm' if self.model_was_loaded else 'cold'
         sequence = 0
 
@@ -380,9 +396,11 @@ class OutboundWorker:
                 # Retry only a specifically unaccepted batch, never an ambiguous HTTP result.
                 self.cancelled.wait(0.1)
 
-        payload = canonical({'model': 'llama3.2', 'messages': job['messages'], 'stream': True,
-                             'options': {'num_predict': 600, 'num_ctx': CONTEXT_BUDGET}})
-        request = Request('http://127.0.0.1:11434/api/chat', data=payload,
+        payload = {'model': 'llama3.2', 'messages': job['messages'], 'stream': True,
+                   'options': {'num_predict': 600, 'num_ctx': CONTEXT_BUDGET}}
+        if self.keep_alive is not None:
+            payload['keep_alive'] = self.keep_alive
+        request = Request('http://127.0.0.1:11434/api/chat', data=canonical(payload),
                           headers={'Content-Type': 'application/json'})
         started = time.monotonic()
         self._telemetry_runtime('active_inference', 1)
@@ -398,11 +416,12 @@ class OutboundWorker:
             # An unloaded model may not return HTTP headers until loading completes.
             # The cold allowance is bounded by the existing per-job deadline; after
             # open, reads return to the normal ten-second socket timeout.
-            remaining = deadline - time.monotonic()
+            remaining = deadline - time.monotonic() - JOB_RESULT_RESERVE_SECONDS
             if remaining <= 0:
                 raise WorkerFailure('job_deadline')
             open_timeout = min(OLLAMA_READ_SECONDS if inference_state == 'warm'
                                else OLLAMA_COLD_START_SECONDS, remaining)
+            self.loading_job = inference_state == 'cold'
             response = open_response(self.local, request, open_timeout)
             opened = True
             self._set_response_timeout(response, OLLAMA_READ_SECONDS)
@@ -426,6 +445,7 @@ class OutboundWorker:
                         or type(value.get('done')) is not bool):
                     raise WorkerFailure('ollama_protocol_malformed_event')
                 if not ready_reported:
+                    self.loading_job = False
                     ready_duration = min(600000, int((time.monotonic() - started) * 1000))
                     self._telemetry_event('inference_ready', request_id=request_id,
                                           attempt=attempt, duration_ms=ready_duration,
@@ -498,6 +518,7 @@ class OutboundWorker:
                 self._telemetry_event('worker_recovered', outcome='failure',
                     reason='ollama_cleanup_recovery_failure',
                     dimensions={'component':'ollama', 'state':'unavailable'})
+            self.loading_job = False
             self._telemetry_runtime('active_inference', 0)
 
     def run(self):
