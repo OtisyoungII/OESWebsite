@@ -4,13 +4,14 @@ import logging
 import time
 from dataclasses import replace
 from uuid import uuid4
-from .policy import (SYSTEM_IDENTITY, PUBLIC_CONTEXT, SERIOUS_INSTRUCTION,
+from .policy import (PRODUCT_OVERVIEWS, SYSTEM_IDENTITY, PUBLIC_CONTEXT, SERIOUS_INSTRUCTION,
                      serious_selection_instruction, render_serious_selection,
                      public_fact_selection_instruction, render_public_fact_selection, public_facts_for,
                      FACTUAL_DISCIPLINE, approved_company_location, approved_product_overview,
                      approved_rush_and_risk_answer,
                      BUSINESS_SERVICE_FACTS, BUSINESS_SERVICE_OVERVIEW)
 from .providers import ChatEvent
+from . import recommendations as rec
 from .situation import (SituationAnalyzer, response_contract, validate_playful,
                         validate_character_style, validate_character_safety, validate_conversational_tone,
                         character_correction, character_style_instruction, bounded_history,
@@ -21,7 +22,7 @@ from .observations import (ObservationState, infer, observation_contract,
                            log_observations, InitiationDecision)
 from .worker_protocol import CONTEXT_BUDGET, context_cost
 from .capabilities import (CapabilityDenied, CapabilityRegistry, PUBLIC_LOOKUP,
-                           evidence_instruction, validate_evidence_answer,
+                           DENIAL, evidence_instruction, validate_evidence_answer,
                            public_search_query, EXTERNAL_IDENTITY_EVIDENCE_CHARS,
                            ticker_identity_symbol, ticker_identity_evidence,
                            validate_ticker_identity_answer,
@@ -99,6 +100,12 @@ class ChatService:
         from .initiative import generate_invitation
         return generate_invitation(self.provider, intent, recent, self.debug_logger)
 
+    def lookup_description(self):
+        if self.capabilities.available('eyeball', PUBLIC_LOOKUP):
+            return ("I can request an approved public lookup for current facts. "
+                    "If I can't verify the result, I'll say so.")
+        return "Public lookup is unavailable in this chat."
+
     def stream(self, message, history, context, locale=DEFAULT_LOCALE,
                continuation=None, clarification=None, continuity_store=None,
                clarification_store=None):
@@ -158,6 +165,30 @@ class ChatService:
         scope = (project.context if project and project.intent == ProjectIntent.SCOPE
                  and not state.serious and not state.requires_oes_facts
                  and state.response_action in ('answer', 'playful_reply', 'character_reply') else None)
+        draw = None
+        text = message.strip().lower()
+        opted_out = rec.OPT_OUT.search(text)
+        if (locale == DEFAULT_LOCALE and not service_reply and not scope and not opted_out
+                and rec.financial_tool_request(text)):
+            service_reply = PRODUCT_OVERVIEWS['chaseingreen']
+        if (locale == DEFAULT_LOCALE and not state.serious and not service_reply
+                and not scope
+                and state.response_action in ('answer', 'answer_with_public_evidence')):
+            if not state.requires_oes_facts:
+                draw = rec.draw_query(text, history)
+            if draw is not None:
+                placement = '' if opted_out else '\n\n' + PRODUCT_OVERVIEWS['lottovate']
+            if draw == '':
+                service_reply = ("I can't verify the draw without the lottery details. "
+                                 "Which state and game do you mean?" + placement)
+            elif draw:
+                state = replace(state, interaction_kind='current_public_information',
+                                grounding_mode='public_evidence', response_action='answer_with_public_evidence')
+            elif rec.access_question(text):
+                service_reply = self.lookup_description()
+            elif (not opted_out and state.interaction_kind in ('conversation', 'oes_question')
+                  and state.response_action == 'answer'):
+                service_reply = rec.recommendation(text)
         if scope and locale == 'es':
             service_reply = ('Para delimitar la función, define quién la usaría, qué información tendría '
                              'que aportar y cómo debería confirmarse el resultado. ¿Cuál es el paso más importante?')
@@ -306,7 +337,7 @@ Use conditional language. Add no features unrelated to the visitor’s requireme
             capability_outcome = 'allowed'
             try:
                 lookup_request = (prior_lookup + ' Follow-up: ' + message
-                                  if inherited_lookup else message)
+                                  if inherited_lookup and not draw else draw or message)
                 result = self.capabilities.invoke('eyeball', PUBLIC_LOOKUP, lookup_request)
                 success, reason = result.success, result.reason
             except CapabilityDenied:
@@ -326,6 +357,12 @@ Use conditional language. Add no features unrelated to the visitor’s requireme
                      'duration_ms=%s reason=%s', request_id, PUBLIC_LOOKUP, success,
                      duration_ms, reason)
             lookup_succeeded = result is not None and result.success
+            if draw:
+                answer = rec.draw_answer(draw, result) if lookup_succeeded else None
+                yield from emit((answer or deterministic_response('lookup_limitation', locale))
+                                + placement,
+                                done_data={'history': 'exclude_exchange'})
+                return
             if lookup_succeeded and external_identity and ticker_identity_symbol(lookup_request):
                 result = ticker_identity_evidence(lookup_request, result)
                 lookup_succeeded = result is not None
@@ -417,6 +454,8 @@ Use conditional language. Add no features unrelated to the visitor’s requireme
                                            outcome='rejected', reason=reason)
                         raise ServiceFailure('response_validation_exhausted')
                     limitation = deterministic_response('lookup_limitation', locale)
+                    if DENIAL.search(candidate):
+                        candidate = ''
                     combined = (candidate.rstrip() + '\n\n' + limitation
                                 if candidate.strip() else limitation)
                     yield from emit(combined, done_data={'history': 'exclude_exchange'})
@@ -571,6 +610,9 @@ Use conditional language. Add no features unrelated to the visitor’s requireme
                 active_attempt = attempt + 1
                 candidate = provider_candidate(messages, active_attempt)
                 hard_failures = validate_character_safety(candidate)
+                if not hard_failures and locale == DEFAULT_LOCALE and DENIAL.search(candidate):
+                    yield from emit(self.lookup_description())
+                    return
                 if scope:
                     hard_failures += validate_scoping_reply(candidate)
                 elif visitor_advice:

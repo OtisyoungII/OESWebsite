@@ -185,6 +185,12 @@ class CapabilityRegistry:
         self.assignments = {profile: frozenset(names)
                             for profile, names in (assignments or {}).items()}
 
+    def available(self, profile, name):
+        adapter = self.capabilities.get(name)
+        return bool(name in self.assignments.get(profile, ()) and adapter
+                    and adapter.spec.data_class == 'public'
+                    and (not isinstance(adapter, TavilyPublicLookup) or adapter.api_key))
+
     def invoke(self, profile, name, request):
         if name not in self.assignments.get(profile, ()):
             raise CapabilityDenied('Capability is not assigned')
@@ -516,6 +522,13 @@ def _terms(text):
     return terms
 
 
+DENIAL = re.compile(
+    r"\b(?:i (?:can['\u2019]t|cannot|don['\u2019]t|do not|am unable to)|i['\u2019]m unable to) "
+    r"(?:(?:directly|currently) )?(?:(?:browse|search|access|use) |have (?:live )?(?:access to )?)"
+    r"(?:the )?(?:internet|web|online)\b|\b(?:i have |i['\u2019]ve got )?no "
+    r"(?:(?:internet|web) access|access to the (?:internet|web))\b", re.I)
+
+
 def validate_evidence_answer(text, result, request=''):
     """Hard public-evidence boundary; presentation remains model-controlled."""
     failures = []
@@ -529,7 +542,7 @@ def validate_evidence_answer(text, result, request=''):
     output_urls = set(re.findall(r"https?://[^\s<>\"']+", text))
     if output_urls - allowed_urls:
         failures.append('unapproved_url')
-    if re.search(r"\b(?:i(?:'m| am) not .{0,80}(?:guide|search|lookup)|"
+    if DENIAL.search(text) or re.search(r"\b(?:i(?:'m| am) not .{0,80}(?:guide|search|lookup)|"
                  r'(?:check|visit|look at|search) (?:the |an? )?(?:official )?'
                  r"(?:website|site|social media|channel)\b)", text, re.I):
         failures.append('capability_denial')

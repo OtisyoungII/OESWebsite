@@ -1,0 +1,6 @@
+{
+  "id": "production-lottery-discovery",
+  "turns": ["what are todays evening 3 digit winning numbers?"],
+  "observed_answer_summary": "Eyeball recommended external lottery websites, applications and authorized retailers without mentioning Lottovate, an existing OES product.",
+  "verbatim_assistant_available": false
+}
