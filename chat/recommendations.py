@@ -3,9 +3,9 @@ import re
 from datetime import datetime, timedelta
 from urllib.parse import urlsplit
 
-from .policy import PRODUCT_OVERVIEWS, BUSINESS_SERVICE_OVERVIEW
+from .knowledge import (PRODUCT_OVERVIEWS, BUSINESS_SERVICE_OVERVIEW, SERVICES_URL,
+                        michigan_game, COVERAGE)
 
-SERVICES_URL = 'https://otisexecutionsystems.com/business-solutions'
 DRAW = re.compile(r'\b(?:winning (?:lottery )?numbers?|lottery (?:numbers?|results?)|draw results?|'
                   r'(?:pick|daily|cash|play)\s*[34] (?:numbers?|results?))\b')
 GAME = re.compile(r'\b(?:(?:pick|daily|cash|play)\s*[34]|powerball|mega millions)\b')
@@ -23,19 +23,29 @@ OPT_OUT = re.compile(r"\b(?:don't recommend|do not recommend|without (?:apps?|pr
 
 def mentions_draw(text):
     return DRAW.search(text) or (GAME.search(text) and re.search(
-        r'\b(?:today|todays|tonight|yesterday|latest|results?|winning)\b', text))
+        r'\b(?:today|todays|tonight|yesterday|latest|results?|winning|hit)\b', text))
 
 
 def draw_query(text, history):
     """Only carry forward draw identifiers, never send visitor history to search."""
+    if re.search(r'\b(?:passcode|cvv|pin|otp|password|code)\b', text):
+        return
     if re.search(r'\b(?:raffle|bingo|trivia|contest|sweepstakes)\b', text):
         return
     if re.search(r'\b(?:apps?|tool|software|platform)\b', text) and not GAME.search(text):
         return
+    game_hint = michigan_game(text)
+    if game_hint and not GAME.search(text):
+        if re.search(r'\b(?:mi|michigan)\b', text):
+            text = 'michigan ' + game_hint + ' ' + text
+        elif not STATE.search(text) and re.search(r'\b(?:winning|hit|results?|numbers?|tonight|today|todays)\b', text):
+            return ''
     if not mentions_draw(text):
         previous = next((m['content'].lower() for m in reversed(history) if m['role'] == 'user'), '')
+        if text.strip(' .!?') in ('michigan', 'mi') and michigan_game(previous):
+            text = 'michigan ' + michigan_game(previous)
         remainder = STATE.sub('', GAME.sub('', SLOT.sub('', text)))
-        if (not mentions_draw(previous) or not (STATE.search(text) or GAME.search(text))
+        if (not (mentions_draw(previous) or michigan_game(previous)) or not (STATE.search(text) or GAME.search(text))
                 or remainder.strip(' .,?!')):
             return
         text += ' ' + previous
@@ -121,8 +131,16 @@ def recommendation(text):
                  r'how to|how do i|why|what happened|job|career)\b', text) and not re.search(
             r'\b(?:tools?|apps?|software|platform|recommend)\b', text):
         return
+    if (michigan_game(text) or re.search(r'\bdaily [34]\b.*\b(?:draws?|app|help|history|patterns?)\b', text)) and not (
+            set(STATE.findall(text)) - {'michigan'}):
+        return PRODUCT_OVERVIEWS['lottovate']
+    if re.search(r'\b(?:arcade|catch falling records|endless mode)\b', text) and re.search(
+            r'\b(?:want|play|recommend|game|looking for)\b', text):
+        return PRODUCT_OVERVIEWS['rush_and_risk']
     if re.search(r'\b(?:lottery|lotto|draw history|pick [34])\b', text) and re.search(
             r'\b(?:history|historical|analy\w+|track\w*|results?|patterns?|tool|app)\b', text):
+        if set(STATE.findall(text)) - {'michigan'}:
+            return COVERAGE
         return PRODUCT_OVERVIEWS['lottovate']
     if re.search(r'\b(?:housing|real estate|marketing|labor|property|job|retail) market\b', text):
         return

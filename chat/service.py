@@ -12,6 +12,7 @@ from .policy import (PRODUCT_OVERVIEWS, SYSTEM_IDENTITY, PUBLIC_CONTEXT, SERIOUS
                      BUSINESS_SERVICE_FACTS, BUSINESS_SERVICE_OVERVIEW)
 from .providers import ChatEvent
 from . import recommendations as rec
+from . import knowledge
 from .situation import (SituationAnalyzer, response_contract, validate_playful,
                         validate_character_style, validate_character_safety, validate_conversational_tone,
                         character_correction, character_style_instruction, bounded_history,
@@ -168,27 +169,40 @@ class ChatService:
         draw = None
         text = message.strip().lower()
         opted_out = rec.OPT_OUT.search(text)
+        if (locale == DEFAULT_LOCALE and not service_reply and not state.serious and not scope
+                and state.interaction_kind == 'character_banter' and not opted_out
+                and knowledge.product_key(text) == 'eyeball'):
+            service_reply = knowledge.public_detail(text, history)
         if (locale == DEFAULT_LOCALE and not service_reply and not scope and not opted_out
                 and rec.financial_tool_request(text)):
             service_reply = PRODUCT_OVERVIEWS['chaseingreen']
         if (locale == DEFAULT_LOCALE and not state.serious and not service_reply
                 and not scope
                 and state.response_action in ('answer', 'answer_with_public_evidence')):
+            outside = set(rec.STATE.findall(text)) - {'michigan'}
             if not state.requires_oes_facts:
                 draw = rec.draw_query(text, history)
             if draw is not None:
-                placement = '' if opted_out else '\n\n' + PRODUCT_OVERVIEWS['lottovate']
+                placement = '' if opted_out or outside else '\n\n' + PRODUCT_OVERVIEWS['lottovate']
             if draw == '':
-                service_reply = ("I can't verify the draw without the lottery details. "
-                                 "Which state and game do you mean?" + placement)
+                hint = knowledge.michigan_game(text)
+                if hint and not outside:
+                    service_reply = (f"Do you mean Michigan {hint.title()}? I need the state and game "
+                                     "to verify the draw." + placement)
+                else:
+                    service_reply = ("Which state and game do you mean? I need both to verify the draw."
+                                     + placement)
             elif draw:
                 state = replace(state, interaction_kind='current_public_information',
                                 grounding_mode='public_evidence', response_action='answer_with_public_evidence')
             elif rec.access_question(text):
                 service_reply = self.lookup_description()
+            elif not opted_out and knowledge.FOLLOWUP.fullmatch(text):
+                service_reply = knowledge.public_detail(text, history, outside)
             elif (not opted_out and state.interaction_kind in ('conversation', 'oes_question')
                   and state.response_action == 'answer'):
-                service_reply = rec.recommendation(text)
+                service_reply = (knowledge.public_detail(text, history, outside)
+                                 or rec.recommendation(text))
         if scope and locale == 'es':
             service_reply = ('Para delimitar la función, define quién la usaría, qué información tendría '
                              'que aportar y cómo debería confirmarse el resultado. ¿Cuál es el paso más importante?')
@@ -206,7 +220,7 @@ class ChatService:
         server_company_guidance = needs_server_company_guidance(message, state)
         prior_lookup = (continuity_store.consume(continuation, locale)
                         if continuity_store is not None and continuation else None)
-        inherited_lookup = bool(not server_company_guidance and not scope and not visitor_advice
+        inherited_lookup = bool(not service_reply and not server_company_guidance and not scope and not visitor_advice
                                 and prior_lookup
                                 and is_lookup_followup(message, state))
         if inherited_lookup:
