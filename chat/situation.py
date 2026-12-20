@@ -151,6 +151,15 @@ CURRENT_PRICE_REQUEST = re.compile(
     r"^\s*(?:what(?:'s| is)\s+)?(?:the\s+)?(?:current|latest|live|today's)\s+"
     r"(?:market\s+)?price\s+(?:of|for)\s+", re.I)
 LOCATION_REQUIRED = re.compile(r'\b(?:near me|nearby|closest to me|around me)\b', re.I)
+INDEPENDENT_QUESTION = re.compile(
+    r'^\s*\W*(?:who|what|when|where|why|how|which|is|are|was|were|can|could|do|does|did|'
+    r'will|would|should|tell|show|explain)\b', re.I)
+SPORTS_RESULT_REQUEST = re.compile(
+    r"^\s*(?:what(?:['’]s| was| is)\s+(?:the\s+)?"
+    r"(?:[\w'-]+(?:\s+[\w'-]+){0,4}\s+(?:score|standings)\b|"
+    r"(?:score|standings)\s+(?:of|for|in)\s+\w)"
+    r"|who (?:won|is winning)\s+(?:the\s+)?[\w'-]+\s+"
+    r"(?:[\w'-]+\s+){0,4}(?:game|match)\b)", re.I)
 VISITOR_WORKFLOW_OPENING = re.compile(
     r'^\s*(?:(?:i|we)\s+(?:also\s+)?(?:run|rent|teach|own|operate|need|want|struggle)\b|'
     r'how\s+(?:can|could|do|should)\s+(?:i|we)\b)', re.I)
@@ -354,7 +363,7 @@ class SituationAnalyzer:
             state = SituationState('location_required', False, 'neutral', False, False,
                                    'authorized_location_required', 'one_short_sentence', False,
                                    'request_location', 'high')
-        elif CURRENT_PUBLIC_INFORMATION.search(message):
+        elif CURRENT_PUBLIC_INFORMATION.search(message) or SPORTS_RESULT_REQUEST.search(message):
             state = SituationState('current_public_information', False, 'informative', False, False,
                                    'public_evidence', 'concise', False,
                                    'answer_with_public_evidence', 'high')
@@ -365,7 +374,9 @@ class SituationAnalyzer:
             state = SituationState('character_banter', False, 'playful', True, False,
                                    'character_no_new_facts', 'two_short_sentences', False,
                                    'character_reply', 'medium')
-        elif not threat_language and len(message) <= 240 and recent_playful:
+        elif (not threat_language and previous_user and len(message) <= 80
+              and (HARMLESS_TEASING.search(previous_user) or CHARACTER_BANTER.search(previous_user))
+              and not INDEPENDENT_QUESTION.match(message) and '?' not in message):
             state = SituationState('character_followup', False, 'playful', True, False,
                                    'character_no_new_facts', 'two_short_sentences', False,
                                    'character_reply', 'medium')

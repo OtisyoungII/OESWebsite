@@ -7,7 +7,8 @@ from uuid import uuid4
 from .policy import (SYSTEM_IDENTITY, PUBLIC_CONTEXT, SERIOUS_INSTRUCTION,
                      serious_selection_instruction, render_serious_selection,
                      public_fact_selection_instruction, render_public_fact_selection, public_facts_for,
-                     FACTUAL_DISCIPLINE, approved_product_overview, approved_rush_and_risk_answer,
+                     FACTUAL_DISCIPLINE, approved_company_location, approved_product_overview,
+                     approved_rush_and_risk_answer,
                      BUSINESS_SERVICE_FACTS, BUSINESS_SERVICE_OVERVIEW)
 from .providers import ChatEvent
 from .situation import (SituationAnalyzer, response_contract, validate_playful,
@@ -292,7 +293,7 @@ Use conditional language. Add no features unrelated to the visitor’s requireme
             return
 
         if not serious and locale == DEFAULT_LOCALE:
-            overview = approved_rush_and_risk_answer(message)
+            overview = approved_company_location(message) or approved_rush_and_risk_answer(message)
             if not overview and state.requires_oes_facts:
                 overview = approved_product_overview(message)
             if overview:

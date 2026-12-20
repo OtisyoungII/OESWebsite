@@ -141,6 +141,19 @@ def approved_product_overview(message):
     return PRODUCT_OVERVIEWS.get(match[1].lower()) if match else None
 
 
+def approved_company_location(message):
+    """Resolve a standalone location question from the same approved fact registry."""
+    company = r'(?:oes|otis execution systems(?: llc)?)'
+    if re.fullmatch(
+        rf"\s*(?:where(?: is|['’]s) {company}(?: (?:based|located|headquartered))?"
+        rf"|where (?:are|is) {company} headquarters"
+        rf"|is {company} (?:based |located |headquartered )?in detroit(?:,? michigan)?)[?!.\s]*",
+        message, re.I,
+    ):
+        return SERIOUS_FACTS['company']
+    return None
+
+
 PUBLIC_CONTEXT = f"""Approved public OES facts:
 Company: Otis Execution Systems LLC, Detroit, Michigan.
 Eyeball is represented by the animated OES Core on the public website.

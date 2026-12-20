@@ -220,6 +220,27 @@ class SituationTests(unittest.TestCase):
         history = [{'role':'user','content':'security'}] + [{'role':'user','content':'hello'}]*10
         state, _ = self.analyze(history=history)
         self.assertFalse(state.serious)
+
+    def test_factual_turns_end_banter_inheritance(self):
+        history = [{'role': 'user', 'content': 'why are u ugly?'},
+                   {'role': 'assistant', 'content': 'A matter of taste.'}]
+        state, _ = self.analyze('How many players are on a basketball team?', history)
+        self.assertEqual(state.interaction_kind, 'conversation')
+        for message in ('What was the Lions score?', 'Who won the Pistons game?',
+                        'What is the score for Detroit?'):
+            with self.subTest(message=message):
+                state, _ = self.analyze(message, history)
+                self.assertEqual(state.response_action, 'answer_with_public_evidence')
+
+    def test_standalone_company_location_uses_approved_facts_without_generation(self):
+        provider = DraftProvider([])
+        capabilities = Mock()
+        service = ChatService(provider, capabilities=capabilities)
+        events = list(service.stream("Where is OES based?", [], {}))
+        response = ''.join(e.data['text'] for e in events if e.kind == 'delta')
+        self.assertIn('Detroit, Michigan', response)
+        self.assertEqual(provider.calls, [])
+        capabilities.invoke.assert_not_called()
         self.analyze(history=[{'role':'user','content':'security'}])
         self.assertFalse(self.analyze()[0].serious)
 
