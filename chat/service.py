@@ -7,7 +7,8 @@ from uuid import uuid4
 from .policy import (SYSTEM_IDENTITY, PUBLIC_CONTEXT, SERIOUS_INSTRUCTION,
                      serious_selection_instruction, render_serious_selection,
                      public_fact_selection_instruction, render_public_fact_selection, public_facts_for,
-                     FACTUAL_DISCIPLINE, approved_product_overview, approved_rush_and_risk_answer)
+                     FACTUAL_DISCIPLINE, approved_product_overview, approved_rush_and_risk_answer,
+                     approved_affiliate_answer)
 from .providers import ChatEvent
 from .situation import (SituationAnalyzer, response_contract, validate_playful,
                         validate_character_style, validate_character_safety,
@@ -97,6 +98,10 @@ class ChatService:
                clarification_store=None):
         request_started = time.monotonic()
         request_id = uuid4().hex
+        # A founder-approved public directory answer does not need model inference or
+        # a typo/name guess. Request admission and the security boundary still apply.
+        affiliate_reply = (approved_affiliate_answer(message, bounded_history(history))
+                           if clarification is None and locale == DEFAULT_LOCALE else None)
         if clarification is not None:
             selected = clarification_store.consume(clarification) if clarification_store else None
             if selected is None:
@@ -111,7 +116,7 @@ class ChatService:
                                'product': 'eyeball', 'surface': 'web',
                                'clarification_reason': clarification_reason})
         else:
-            decision = ClarificationAnalyzer().analyze(message, locale)
+            decision = None if affiliate_reply else ClarificationAnalyzer().analyze(message, locale)
             if decision is not None:
                 self.telemetry('request_accepted', request_id=request_id, outcome='accepted')
                 self.telemetry('eyeball_clarification_requested', request_id=request_id,
@@ -193,6 +198,10 @@ class ChatService:
             self.telemetry('response_completed', request_id=request_id,
                            duration_ms=duration, outcome='success')
             yield ChatEvent('done', done_data or {})
+
+        if affiliate_reply:
+            yield from emit(affiliate_reply)
+            return
 
         if server_company_guidance:
             guidance = ('company_design_guidance'

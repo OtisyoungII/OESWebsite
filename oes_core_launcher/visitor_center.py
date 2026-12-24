@@ -75,6 +75,9 @@ class VisitorCenter(ttk.Frame):
         group('Product interest', [(key.replace('_', ' ').capitalize(), value)
               for key, value in sorted(counts.items())
               if any(key.startswith(event + ':product_target:') for event in PRODUCT_EVENTS)])
+        group('Affiliate referral link clicks', [
+              (key.rsplit(':', 1)[-1], value) for key, value in sorted(counts.items())
+              if key.startswith('affiliate_link_activated:affiliate_target:')])
         latency = data['latency']
         group('Reliability and model usage', [
               ('Completed response events', metric('response_completed')), ('Safe-error events', metric('safe_error')),

@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}{% if entry %}{{ entry.name }} Referral{% else %}Affiliate &amp; Referral Hub{% endif %} | Otis Execution Systems{% endblock %}
+{% block description %}Find founder-approved OES referral links, codes and public trading usernames.{% endblock %}
+{% block og_title %}{% if entry %}{{ entry.name }} Referral{% else %}Affiliate &amp; Referral Hub{% endif %} | OES{% endblock %}
+{% block og_description %}Find founder-approved referral information from Otis Execution Systems.{% endblock %}
+{% block body_class %}affiliates-page{% endblock %}
+{% block page_styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/affiliates.css') }}">{% endblock %}
+{% block content %}
+<div class="affiliate-hub">
+    <header class="affiliate-hub__header">
+        {% if entry %}<a class="affiliate-hub__back" href="{{ url_for('affiliates') }}">← All affiliates &amp; referrals</a>{% endif %}
+        <h1>{% if entry %}{{ entry.name }} referral{% else %}Affiliate &amp; Referral Hub{% endif %}</h1>
+        <p>Find and share referral links, codes and public trading usernames approved by the OES founder.</p>
+    </header>
+
+    {% for category, entries in groups %}
+    <section class="affiliate-group" aria-labelledby="affiliate-category-{{ loop.index }}">
+        <h2 id="affiliate-category-{{ loop.index }}">{{ category }}</h2>
+        <div class="affiliate-grid">
+            {% for item in entries %}
+            <article class="affiliate-card" id="{{ item.slug }}" aria-labelledby="{{ item.slug }}-name">
+                <header>
+                    <h3 id="{{ item.slug }}-name">{% if not entry %}<a href="{{ url_for('affiliates', slug=item.slug) }}">{{ item.name }}</a>{% else %}{{ item.name }}{% endif %}</h3>
+                    <p>{{ item.description }}</p>
+                </header>
+                {% if item.referral_code %}
+                <div class="affiliate-field">
+                    <label for="{{ item.slug }}-code">Referral code</label>
+                    <div class="affiliate-copy-row">
+                        <input id="{{ item.slug }}-code" type="text" value="{{ item.referral_code }}" readonly spellcheck="false" autocomplete="off">
+                        <button type="button" class="affiliate-button" data-affiliate-copy="{{ item.slug }}-code" hidden>Copy code</button>
+                    </div>
+                </div>
+                {% endif %}
+                {% if item.public_username %}
+                <div class="affiliate-field">
+                    <label for="{{ item.slug }}-username">Public trading username</label>
+                    <div class="affiliate-copy-row">
+                        <input id="{{ item.slug }}-username" type="text" value="{{ item.public_username }}" readonly spellcheck="false" autocomplete="off">
+                        <button type="button" class="affiliate-button" data-affiliate-copy="{{ item.slug }}-username" hidden>Copy username</button>
+                    </div>
+                </div>
+                {% endif %}
+                {% if item.disclosure %}<p class="affiliate-disclosure" id="{{ item.slug }}-disclosure">{{ item.disclosure }}</p>{% endif %}
+                {% if item.referral_url %}
+                <a class="affiliate-button affiliate-button--primary" href="{{ item.referral_url }}" target="_blank" rel="sponsored noopener noreferrer"
+                   aria-describedby="{{ item.slug }}-disclosure" data-product-event="affiliate_link_activated" data-affiliate-target="{{ item.slug }}">Visit {{ item.name }} ↗</a>
+                {% elif item.referral_code %}<p class="affiliate-note">Direct referral link not published.</p>{% endif %}
+                {% if item.category == 'trading' %}<p class="affiliate-note">{{ trading_notice }}</p>{% endif %}
+                <div class="affiliate-field affiliate-share">
+                    <label for="{{ item.slug }}-share">Share this referral</label>
+                    <div class="affiliate-copy-row">
+                        <input id="{{ item.slug }}-share" type="url" value="{{ item.share_url }}" readonly spellcheck="false" autocomplete="off">
+                        <button type="button" class="affiliate-button" data-affiliate-copy="{{ item.slug }}-share" hidden>Copy link</button>
+                    </div>
+                </div>
+                <p class="affiliate-status" role="status" aria-live="polite"></p>
+            </article>
+            {% endfor %}
+        </div>
+    </section>
+    {% endfor %}
+    <p class="affiliate-hub__note">Referral programs are offered by independent providers. OES does not guarantee eligibility, terms, discounts or compensation.</p>
+</div>
+{% endblock %}
+{% block page_scripts %}<script type="module" src="{{ url_for('static', filename='js/affiliates.js') }}"></script>{% endblock %}

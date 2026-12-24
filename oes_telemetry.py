@@ -5,11 +5,16 @@ import re
 import secrets
 import time
 
+from affiliate_registry import AFFILIATE_LINK_TARGETS
+
 SCHEMA_VERSION = 1
 MAX_BATCH_EVENTS = 24
 MAX_BATCH_BYTES = 12288
 MAX_BUFFER_EVENTS = 512
 MAX_ACK_EVENTS = 24
+# Transport capability version; the persisted event envelope stays v1.
+TELEMETRY_TRANSPORT_VERSION = 2
+V2_EVENT_TYPES = frozenset({'affiliate_link_activated'})
 
 EVENT_TYPES = frozenset({
     'core_started', 'core_stopped', 'core_restarted', 'configuration_checked',
@@ -25,7 +30,7 @@ EVENT_TYPES = frozenset({
     'eyeball_opened', 'eyeball_closed', 'eyeball_message_submitted',
     'eyeball_language_changed', 'external_product_link_activated',
     'testflight_link_activated', 'web_app_link_activated',
-    'contact_action_activated',
+    'contact_action_activated', 'affiliate_link_activated',
     'eyeball_clarification_requested', 'eyeball_clarification_selected',
     'eyeball_clarification_rephrase',
 })
@@ -84,7 +89,8 @@ DIMENSIONS = {
     'product_target': frozenset({
         'chaseingreen', 'lottovate', 'sportfolio', 'drinkswithfriendz',
     }),
-    'destination': frozenset({'testflight', 'web_app', 'external_site', 'contact'}),
+    'affiliate_target': AFFILIATE_LINK_TARGETS,
+    'destination': frozenset({'testflight', 'web_app', 'external_site', 'contact', 'affiliate'}),
     'clarification_reason': frozenset({
         'ambiguous_typo', 'high_impact_ambiguity', 'low_confidence'}),
 }
@@ -118,6 +124,7 @@ EVENT_DIMENSIONS = {
     'web_app_link_activated': frozenset(
         {'product', 'surface', 'product_target', 'destination'}),
     'contact_action_activated': frozenset({'product', 'surface', 'destination'}),
+    'affiliate_link_activated': frozenset({'product', 'surface', 'affiliate_target', 'destination'}),
     'eyeball_clarification_requested': frozenset(
         {'product', 'surface', 'clarification_reason'}),
     'eyeball_clarification_selected': frozenset(
@@ -177,6 +184,11 @@ def validate_event(event):
     for key, value in dimensions.items():
         if value not in DIMENSIONS[key]:
             raise ValueError('Invalid telemetry dimension value')
+    if event['event_type'] == 'affiliate_link_activated' and (
+            set(dimensions) != EVENT_DIMENSIONS['affiliate_link_activated']
+            or dimensions['product'] != 'oeswebsite' or dimensions['surface'] != 'web'
+            or dimensions['destination'] != 'affiliate'):
+        raise ValueError('Invalid affiliate telemetry')
     if (event['event_type'] == 'telemetry_gap'
             and (event.get('reason') != 'buffer_overflow' or 'value' not in event)):
         raise ValueError('Invalid telemetry gap')

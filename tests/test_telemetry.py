@@ -36,6 +36,9 @@ class SchemaTests(unittest.TestCase):
         for event_type in EVENT_TYPES:
             fields = ({'reason': 'buffer_overflow', 'value': 1}
                       if event_type == 'telemetry_gap' else {})
+            if event_type == 'affiliate_link_activated':
+                fields = {'dimensions': {'product': 'oeswebsite', 'surface': 'web',
+                                         'affiliate_target': 'aquaperps', 'destination': 'affiliate'}}
             with self.subTest(event_type=event_type):
                 self.assertEqual(validate_event(make_event(event_type, **fields))['event_type'],
                                  event_type)

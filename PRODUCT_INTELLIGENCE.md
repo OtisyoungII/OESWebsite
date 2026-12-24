@@ -69,3 +69,21 @@ the shared allowlists; products may not submit arbitrary names or prose.
 Public Eyeball must never query telemetry tables. A future public analytics capability may
 return reviewed aggregates only. Private Scout may receive a separately authorized,
 least-privilege aggregate capability; it must not gain direct database access from this work.
+
+## Affiliate referral clicks
+
+The hub and existing AquaFunded guide use the same product-intelligence session and
+event endpoint, not a new service or ads pixel. The new bounded
+`affiliate_link_activated` event contains only `product=oeswebsite`, `surface=web`,
+`affiliate_target=<approved registry slug>` and `destination=affiliate`. The server
+validates the slug against the public registry. Copies, views, URLs, codes, visitor
+identifiers, purchases and commissions are not sent as this event. The local Visitor
+Intelligence report shows counts per affiliate slug.
+
+The expanded telemetry transport advertises version 2 while retaining the existing
+v1 persisted envelope. A version 1 worker still receives its compatible events;
+affiliate events wait in the existing bounded buffer and require a version 2
+collector to persist. A version 2 worker can fall back to version 1 or the original
+non-telemetry protocol against an older website. For production acceptance, verify
+the installed collector understands v2 before relying on durable affiliate counts.
+Historical event names and prior records remain unchanged.
