@@ -1,7 +1,7 @@
 """Request-local observations and response constraints, never visitor profiling."""
 from dataclasses import dataclass, asdict
 import re
-from .policy import RUSH_NAME, is_serious, HARMLESS_TEASING, CASUAL_VOICE, TEASING_STYLE
+from .policy import RUSH_NAME, is_serious, HARMLESS_TEASING, CASUAL_VOICE, TEASING_STYLE, affiliate_request
 from .localization import DETERMINISTIC_RESPONSES
 
 
@@ -218,7 +218,7 @@ class SituationAnalyzer:
             state = SituationState('hypothetical_oes_design', False, 'thoughtful', False, False,
                                    'hypothetical_no_current_state_claims', 'concise', False,
                                    'reason_hypothetically', 'high')
-        elif OES_FACTS.search(message) or (context.get('project') and CONTEXT_PRODUCT.search(message)):
+        elif affiliate_request(message) or OES_FACTS.search(message) or (context.get('project') and CONTEXT_PRODUCT.search(message)):
             state = SituationState('oes_question', False, 'informative', False, True,
                                    'approved_public_context', 'concise', False, 'answer', 'high')
         elif EXTERNAL_ENTITY_IDENTITY.search(message):

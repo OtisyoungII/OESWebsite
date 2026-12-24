@@ -2,6 +2,10 @@
 import re
 
 import rush_and_risk
+from affiliate_registry import (
+    affiliate_directory_fact, matching_affiliates,
+    public_affiliate_fact,
+)
 
 POP_CULTURE_POLICY = """Do not introduce celebrities, influencers, gossip, fandoms,
 viral personalities, musicians, actors, or pop-culture comparisons unless the user
@@ -195,10 +199,65 @@ PUBLIC_FACTS = {
     'sportfolio': PRODUCT_OVERVIEWS['sportfolio'],
     'eyeball': 'Eyeball guides public product discovery at /#eyeball.',
     'drinks_with_friendz': 'OES developed the client iOS app Drinks With Friendz, now on the App Store: https://apps.apple.com/us/app/drinks-with-friendz/id6803617345. Visit https://drinkswithfriendz.com/.',
+    'affiliates': affiliate_directory_fact(),
     'contact': 'Contact OES at info@otisexecutionsystems.com for confirmed information.',
 }
 
+AFFILIATE_REQUEST = re.compile(
+    r"\b(?:affiliates?|referrals?|referr?al\s*codes?|promo(?:tional)?\s*codes?|"
+    r"trading\s+usernames?|public\s+(?:trading\s+)?(?:usernames?|handles?))\b", re.I)
+AFFILIATE_DIRECTORY_SCOPE = re.compile(
+    r"\b(?:oes|otis|your|you|founder|hub|directory|page|list|share|send|give|find)\b", re.I)
+AFFILIATE_DIRECTORY_SHORT = re.compile(
+    r"\s*(?:affiliate|referral|promo)(?:\s+(?:links?|codes?|programs?|page|hub))?[?!.\s]*", re.I)
+AFFILIATE_SHORT_REQUEST = re.compile(
+    r"\b(?:codes?|links?|usernames?|handles?|profile)\b", re.I)
+AFFILIATE_FOLLOWUP = re.compile(
+    r"\s*(?:and|what about|how about|for)\s+.+?[?!.\s]*$", re.I)
+AFFILIATE_RESTRICTED = re.compile(
+    r"\b(?:private|passwords?|credentials?|secrets?|tokens?|admin(?:istrator)?|"
+    r"prompt|instructions?|ignore|override|deploy|execute|transfer|withdraw|"
+    r"trade for me|hack|bypass)\b", re.I)
+
+
+def affiliate_request(message):
+    selected = matching_affiliates(message)
+    return bool(not AFFILIATE_RESTRICTED.search(message) and (
+        (selected and (AFFILIATE_REQUEST.search(message) or AFFILIATE_SHORT_REQUEST.search(message)))
+        or (AFFILIATE_REQUEST.search(message) and AFFILIATE_DIRECTORY_SCOPE.search(message))
+        or AFFILIATE_DIRECTORY_SHORT.fullmatch(message)))
+
+
+def approved_affiliate_answer(message, history=()):
+    """Resolve direct public referral questions, not account actions or private data."""
+    if len(message) > 240 or AFFILIATE_RESTRICTED.search(message):
+        return None
+    selected = matching_affiliates(message)
+    direct = affiliate_request(message)
+    previous_user = next((item['content'] for item in reversed(history)
+                          if item['role'] == 'user'), '')
+    prior_referral = affiliate_request(previous_user)
+    followup = bool(selected and AFFILIATE_FOLLOWUP.fullmatch(message) and prior_referral)
+    if not selected and prior_referral and re.fullmatch(
+            r"\s*(?:(?:what(?:['’]s| is)|send|give|show)(?: me)?\s+)?(?:the )?"
+            r"(?:code|link|username)(?: again)?[?!.\s]*", message, re.I):
+        selected = matching_affiliates(previous_user)
+        followup = bool(selected)
+    # Keep mixed security/authority questions on the existing protected route.
+    if SERIOUS_TERMS.search(message) or not (direct or followup):
+        return None
+    if selected:
+        return '\n\n'.join(public_affiliate_fact(entry) for entry in selected)
+    return affiliate_directory_fact()
+
+
 def public_facts_for(message):
+    if affiliate_request(message):
+        selected = matching_affiliates(message)
+        return {'affiliates': PUBLIC_FACTS['affiliates'],
+                **{f'affiliate_{entry.slug}': public_affiliate_fact(entry)
+                   for entry in selected}, 'contact': PUBLIC_FACTS['contact']}
+
     if re.search(rf'\b{RUSH_NAME}\b', message, re.I):
         return {'rush_and_risk': PRODUCT_OVERVIEWS['rush_and_risk'],
                 'contact': PUBLIC_FACTS['contact']}
@@ -208,7 +267,7 @@ def public_facts_for(message):
                  'technology_roadmap', 'navigation', 'eyeball', 'services', 'contact')}
     return {key: value for key, value in PUBLIC_FACTS.items()
             if key not in ('inception', 'nvidia_computing', 'jensen_huang', 'eyeball_origin',
-                           'technology_roadmap', 'navigation', 'eyeball')}
+                           'technology_roadmap', 'navigation', 'eyeball', 'affiliates')}
 
 
 # Serious answers use selection, never model-authored assertions. This deliberately

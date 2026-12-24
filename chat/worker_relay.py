@@ -13,7 +13,8 @@ from .worker_protocol import (MAX_BODY, MAX_OUTPUT, JOB_SECONDS, LEASE_SECONDS,
                               POLL_SECONDS, canonical, decode, fields, messages_valid,
                               settings, signature, token, WORKER_FAILURE_CATEGORIES)
 from oes_telemetry import (MAX_ACK_EVENTS, MAX_BATCH_BYTES, MAX_BATCH_EVENTS,
-                           MAX_BUFFER_EVENTS, make_event)
+                           MAX_BUFFER_EVENTS, make_event, V2_EVENT_TYPES,
+                           TELEMETRY_TRANSPORT_VERSION)
 
 bp = Blueprint('worker', __name__)
 PREFIX = '/api/worker/v1/'
@@ -58,10 +59,13 @@ class TelemetryBuffer:
             self.events = deque(event for event in self.events
                                 if event['event_id'] not in accepted)
 
-    def batch(self):
+    def batch(self, version=TELEMETRY_TRANSPORT_VERSION):
         with self.lock:
             result, size = [], 2
             for event in self.events:
+                # Old collectors must continue receiving their supported events.
+                if version < 2 and event['event_type'] in V2_EVENT_TYPES:
+                    continue
                 encoded = canonical(event)
                 addition = len(encoded) + (1 if result else 0)
                 if len(result) >= MAX_BATCH_EVENTS or size + addition > MAX_BATCH_BYTES:
@@ -93,7 +97,7 @@ class WorkerRelay:
 
     def _telemetry_response(self, result):
         if self.session and self.session.get('telemetry'):
-            return {**result, 'telemetry': self.telemetry.batch()}
+            return {**result, 'telemetry': self.telemetry.batch(self.session['telemetry'])}
         return result
 
     def configured(self):
@@ -164,7 +168,7 @@ class WorkerRelay:
         if action == 'connect':
             if set(body) not in ({'boot', 'ollama'}, {'boot', 'ollama', 'telemetry_version'}):
                 raise RelayError('Invalid connect fields')
-            if body.get('telemetry_version', 1) != 1:
+            if type(body.get('telemetry_version', 1)) is not int or body.get('telemetry_version', 1) not in (1, TELEMETRY_TRANSPORT_VERSION):
                 raise RelayError('Invalid telemetry version')
         elif action == 'poll':
             if set(body) not in (common, common | {'telemetry_ack'}):
@@ -191,7 +195,8 @@ class WorkerRelay:
                     self.session = {'boot': body['boot'], 'lease': secrets.token_hex(16),
                                     'expires': self.clock() + LEASE_SECONDS,
                                     'ollama': body['ollama'], 'job':None,
-                                    'telemetry': body.get('telemetry_version') == 1}
+                                    'telemetry': body.get('telemetry_version', 0)}
+                self.session['telemetry'] = body.get('telemetry_version', 0)
                 return self._telemetry_response({'epoch': self.epoch, 'lease': self.session['lease']})
             self._owner(body)
             if action in ('poll', 'heartbeat') and self.session.get('telemetry'):

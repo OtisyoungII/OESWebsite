@@ -192,6 +192,7 @@ IMPORTANT RULES:
         <a class="primary-navigation__link" href="{{ url_for('products') }}">Products</a>
         <a class="primary-navigation__link" href="{{ url_for('technology') }}">Technology</a>
         <a class="primary-navigation__link" href="{{ url_for('business_solutions') }}">Business Solutions</a>
+        <a class="primary-navigation__link" href="{{ url_for('affiliates') }}"{% if request.endpoint == 'affiliates' %} aria-current="page"{% endif %}>Affiliates</a>
         <a class="primary-navigation__link" href="{{ url_for('home') }}#about">About OES</a>
         <a class="primary-navigation__link primary-navigation__link--contact" href="{{ url_for('home') }}#contact">Contact</a>
         <a class="primary-navigation__link" href="{{ url_for('home') }}#eyeball">Eyeball</a>
@@ -232,6 +233,7 @@ IMPORTANT RULES:
             <a href="{{ url_for('home') }}#products">
                 Products
             </a>
+            <a href="{{ url_for('affiliates') }}">Affiliates &amp; referrals</a>
             <a href="{{ url_for('rush_or_risk') }}">Rush or Risk</a>
             <a href="{{ url_for('rush_or_risk_support') }}">Game Support</a>
             <a href="{{ url_for('rush_or_risk_privacy') }}">Game Privacy</a>

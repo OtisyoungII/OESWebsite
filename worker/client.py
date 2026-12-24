@@ -15,7 +15,7 @@ from chat.providers import GenerationDeadline, NoRedirect, bounded_lines, open_r
 from chat.worker_protocol import (CONTEXT_BUDGET, MAX_BODY, MAX_OUTPUT, canonical,
                                   context_cost, decode, fields, messages_valid, settings,
                                   signature, signed_headers, token)
-from oes_telemetry import REASONS, validate_batch
+from oes_telemetry import REASONS, validate_batch, TELEMETRY_TRANSPORT_VERSION
 
 LOG = logging.getLogger('oes.worker')
 RPC_SECONDS = 27
@@ -142,16 +142,23 @@ class OutboundWorker:
         state = 'ready' if self.ready else 'unavailable'
         try:
             response = self.rpc('connect', {'boot': self.boot, 'ollama': state,
-                                             'telemetry_version': 1})
+                                             'telemetry_version': TELEMETRY_TRANSPORT_VERSION})
         except WorkerFailure as error:
             if error.category != 'protocol_rejection':
                 raise
             self._telemetry_event('worker_connection_failed', outcome='failure',
                 reason='protocol_rejection',
                 dimensions={'component':'relay', 'state':'reconnecting'})
-            # One authenticated compatibility retry, using the exact legacy body.
-            response = self.rpc('connect', {'boot': self.boot, 'ollama': state})
-            negotiated = False
+            # Version 1 retains analytics on an older website. A truly legacy relay
+            # receives the existing no-telemetry body, only after protocol rejection.
+            try:
+                response = self.rpc('connect', {'boot': self.boot, 'ollama': state,
+                                                'telemetry_version': 1})
+            except WorkerFailure as legacy_error:
+                if legacy_error.category != 'protocol_rejection':
+                    raise
+                response = self.rpc('connect', {'boot': self.boot, 'ollama': state})
+            negotiated = isinstance(response, dict) and 'telemetry' in response
         else:
             negotiated = isinstance(response, dict) and 'telemetry' in response
         response = self._telemetry_response(response)

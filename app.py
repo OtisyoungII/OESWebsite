@@ -1,7 +1,8 @@
 import os
 
-from flask import Flask, redirect, render_template, request, url_for
+from flask import Flask, abort, redirect, render_template, request, url_for
 import rush_and_risk
+from affiliate_registry import AFFILIATE_BY_SLUG, affiliate_groups, TRADING_NOTICE
 from chat import init_chat
 from product_intelligence import init_product_intelligence
 
@@ -20,7 +21,7 @@ app.config.update(
 OFFICIAL_INCEPTION_BADGE = "images/nvidia-inception-member.png"
 SOCIAL_ORIGIN = "https://otisexecutionsystems.com"
 # Owner-verified website affiliate channel. Other channel assignments stay separate.
-AQUAFUNDED_WEBSITE = "https://www.aquafunded.com/?afmc=121w"
+AQUAFUNDED_WEBSITE = AFFILIATE_BY_SLUG["aquafunded"].referral_url
 
 
 @app.context_processor
@@ -80,6 +81,17 @@ def home():
 def products():
     return render_template("products.html", rush=rush_and_risk,
                            sportfolio_web_url=app.config["SPORTFOLIO_WEB_URL"])
+
+
+@app.get("/affiliates")
+@app.get("/affiliates/<slug>")
+def affiliates(slug=None):
+    entry = AFFILIATE_BY_SLUG.get(slug) if slug else None
+    if slug and entry is None:
+        abort(404)
+    groups = affiliate_groups((entry,)) if entry else affiliate_groups()
+    return render_template("affiliates.html", groups=groups, entry=entry,
+                           trading_notice=TRADING_NOTICE)
 
 
 @app.get("/technology")
